@@ -1,0 +1,40 @@
+name: Update questions.json
+
+on:
+  schedule:
+    # 15分ごとに自動実行（最短は5分ごと: '*/5 * * * *'）
+    - cron: '*/15 * * * *'
+  workflow_dispatch: # 手動で「今すぐ実行」ボタンも使えるようにする
+
+permissions:
+  contents: write # リポジトリのファイルを書き換える権限
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Node.jsをセットアップ
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: questions.json を生成・更新
+        env:
+          # ★ここにデータ取得元URL（GASのウェブアプリURL や スプレッドシートの公開CSV URL）を入れる
+          SOURCE_URL: "https://script.google.com/macros/s/あなたのURL/exec"
+        run: node scripts/fetch-questions.js
+
+      - name: 変更があれば自動コミット＆プッシュ
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add questions.json
+          if git diff --staged --quiet; then
+            echo "変更はありませんでした"
+          else
+            git commit -m "chore: auto-update questions.json"
+            git push
+          fi
