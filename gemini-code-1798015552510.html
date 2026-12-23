@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>クイズ置き場</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --primary: #2563eb; --primary-hover: #1d4ed8; --master: #7c3aed; --master-hover: #6d28d9;
+      --danger: #dc2626; --danger-bg: #fef2f2; --success: #16a34a; --success-bg: #f0fdf4;
+      --warning: #b45309; --warning-bg: #fffbeb; --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    ruby rt { font-size: 0.56em; font-weight: 500; color: #475569; }
+    body.hide-furigana ruby rt { display: none; }
+
+    header { background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    .header-inner, main { max-width: 1040px; margin: 0 auto; padding: 12px 16px; }
+    main { margin-top: 20px; margin-bottom: 48px; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { font-size: 1.15rem; font-weight: 700; }
+
+    .menu-wrapper { position: relative; }
+    .btn-hamburger { width: 42px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 1.25rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-hamburger:hover { background: #f1f5f9; }
+    .btn-hamburger.open { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+    .dropdown-menu { position: absolute; right: 0; top: calc(100% + 6px); width: 245px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14); padding: 6px; display: none; z-index: 120; }
+    .dropdown-menu.open { display: block; }
+    .menu-item-btn { width: 100%; border: none; background: transparent; color: var(--text); border-radius: 7px; padding: 9px 12px; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .menu-item-btn:hover { background: #f1f5f9; }
+    .menu-item-btn.active { background: #eff6ff; color: var(--primary); }
+    .menu-item-btn.master-btn.active { background: #f5f3ff; color: var(--master); }
+    .menu-divider { height: 1px; background: #e2e8f0; margin: 6px 4px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); margin-bottom: 20px; }
+    .master-card { background: #fdfcff; border: 2px solid #c4b5fd; border-radius: 10px; padding: 20px; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08); margin-bottom: 20px; }
+    .pw-settings-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+    .pw-settings-title { font-size: 0.9rem; font-weight: 700; color: var(--master); margin-bottom: 10px; }
+    .pw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .tag-rename-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; }
+    .tag-delete-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #ddd6fe; }
+
+    .sync-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.84rem; }
+    .shared-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 700; }
+
+    .danger-zone-box { background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+    .danger-zone-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .danger-zone-title { font-size: 0.88rem; font-weight: 800; color: #991b1b; }
+    .danger-zone-desc { font-size: 0.78rem; color: #7f1d1d; margin-top: 2px; }
+    .danger-guard-panel { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #fca5a5; }
+    .danger-guard-panel.open { display: block; }
+    .danger-confirm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .danger-confirm-input { width: 150px; border: 1px solid #f87171; border-radius: 6px; padding: 7px 10px; font-size: 0.88rem; background: #fff; color: var(--text); }
+    .btn-hold-delete { position: relative; overflow: hidden; border: 1px solid #dc2626; background: #fff; color: #dc2626; border-radius: 7px; padding: 8px 16px; font-size: 0.85rem; font-weight: 800; cursor: pointer; min-width: 220px; text-align: center; user-select: none; }
+    .btn-hold-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hold-progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: rgba(220, 38, 38, 0.22); pointer-events: none; transition: width 0.05s linear; }
+    .hold-btn-label { position: relative; z-index: 1; }
+
+    .master-filter-bar { background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .master-count-label { font-size: 0.84rem; font-weight: 700; color: var(--master); }
+    .pagination-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; }
+    .pagination-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .page-info { font-weight: 700; color: #334155; }
+
+    h2 { font-size: 1.08rem; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .toolbar-row, .search-filter-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; }
+    .toolbar-row { justify-content: space-between; margin-bottom: 10px; }
+
+    .quick-tag-bar { display: flex; align-items: flex-start; align-content: flex-start; gap: 6px; flex-wrap: wrap; padding: 8px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; font-size: 0.82rem; max-height: 120px; overflow-y: auto; }
+    .quick-tag-label { font-weight: 700; color: #475569; padding-top: 3px; }
+    .filter-chip { display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #1e293b; border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .filter-chip:hover { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+    .filter-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .filter-chip .chip-count { opacity: 0.75; font-size: 0.72rem; }
+    .btn-clear-tag, .btn-clear-search { border: 1px solid var(--border); background: #f8fafc; color: #475569; border-radius: 6px; padding: 7px 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn-clear-tag { border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700; }
+    .btn-clear-tag:hover, .btn-clear-search:hover { background: #e2e8f0; }
+
+    .suggest-tags-box { display: flex; align-items: flex-start; align-content: flex-start; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding: 6px 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; max-height: 104px; overflow-y: auto; }
+    .suggest-tags-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; width: 100%; }
+    .suggest-chip { display: inline-block; background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 3px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .suggest-chip:hover { background: #eff6ff; border-color: #93c5fd; color: var(--primary); }
+    .suggest-chip.selected { background: #dbeafe; border-color: var(--primary); color: var(--primary); }
+
+    .search-box { display: flex; align-items: center; gap: 6px; flex: 1 1 260px; }
+    .search-input, .author-input, .comment-input { flex: 1; min-width: 120px; border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 0.88rem; background: #fff; color: var(--text); font-family: inherit; }
+    .author-input { flex: 0 1 150px; }
+    .filter-box { display: flex; align-items: center; gap: 6px; font-size: 0.86rem; flex-wrap: wrap; }
+    .filter-box select, select.form-select { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 0.88rem; background: #fff; color: var(--text); font-family: inherit; }
+    select.form-select { width: 100%; padding: 8px 10px; font-size: 0.92rem; }
+
+    .sub-caption { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    .notice-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 4px; }
+    .hint { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+    input[type="text"], input[type="password"], textarea.form-textarea { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 9px 11px; font-size: 0.94rem; font-family: inherit; color: var(--text); background: #fff; }
+    textarea.form-textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    .btn { border: none; border-radius: 7px; padding: 9px 16px; font-size: 0.9rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-master-action { background: var(--master); color: #fff; }
+    .btn-master-action:hover { background: var(--master-hover); }
+    .btn-auto-approve-on { background: var(--success); color: #fff; border: 1px solid var(--success); }
+    .btn-auto-approve-off { background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-edit-sm { background: #eff6ff; color: var(--primary); border: 1px solid #93c5fd; padding: 6px 11px; font-size: 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .btn-edit-sm:hover { background: #dbeafe; }
+    .btn-approve-sm { background: var(--success); color: #fff; border: none; padding: 6px 11px; font-size: 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .btn-unapprove-sm { background: #fff; color: var(--warning); border: 1px solid #fcd34d; padding: 6px 11px; font-size: 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    .btn-danger-sm { background: transparent; color: var(--danger); border: 1px solid #fca5a5; padding: 6px 11px; font-size: 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .btn-danger-sm:hover { background: var(--danger-bg); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 0.9rem; background: #fff; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; white-space: nowrap; }
+    .master-table th { background: #f5f3ff; color: #4c1d95; }
+    .master-table tr.question-row:hover td { background: #faf7ff; }
+    .master-meta-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+    .master-q-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+    .master-actions-stack { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+    tr.question-row:last-child td, tr.explanation-row:last-child td { border-bottom: none; }
+
+    .answer-red { color: #dc2626; font-weight: 700; }
+    .diff-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; }
+    .diff-stars { display: inline-flex; align-items: center; gap: 1px; letter-spacing: -0.05em; }
+    .diff-num { font-size: 0.76rem; font-weight: 800; margin-left: 2px; }
+    .star-half-svg { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: -0.1em; }
+    .diff-1 { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    .diff-2 { background: #ecfeff; border-color: #67e8f9; color: #155e75; }
+    .diff-3 { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+    .diff-4 { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .diff-5 { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .status-approved { display: inline-block; background: var(--success-bg); color: #14532d; border: 1px solid #86efac; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .status-pending { display: inline-block; background: var(--warning-bg); color: #78350f; border: 1px solid #fcd34d; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .comment-count-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 999px; padding: 1px 7px; font-size: 0.72rem; font-weight: 700; vertical-align: middle; }
+
+    .tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag-chip { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .tag-chip:hover { background: #dbeafe; }
+
+    .question-trigger { cursor: pointer; display: flex; align-items: flex-start; gap: 6px; user-select: none; }
+    .question-trigger:hover .question-title { color: var(--primary); text-decoration: underline; }
+    .caret { font-size: 0.82rem; color: var(--muted); margin-top: 3px; flex-shrink: 0; }
+    tr.explanation-row td { background: #f8fafc; padding: 12px 16px 14px 44px; font-size: 0.88rem; color: #1e293b; border-bottom: 1px solid #cbd5e1; }
+    .explanation-box-label { font-weight: 700; color: var(--primary); margin-right: 6px; }
+
+    .comment-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+    .comment-section-title { font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .comment-shared-tag { font-size: 0.7rem; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 1px 7px; }
+    .comment-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .comment-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 11px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
+    .comment-body-wrap { flex: 1; min-width: 0; }
+    .comment-text { color: var(--text); word-break: break-word; white-space: pre-wrap; }
+    .comment-meta { font-size: 0.74rem; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .comment-author { font-weight: 700; color: #334155; }
+    .btn-comment-del { border: none; background: transparent; color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+    .btn-comment-del:hover { background: var(--danger-bg); color: var(--danger); }
+    .comment-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .board-composer { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 22px; }
+    .board-composer-title { font-size: 0.98rem; font-weight: 800; margin-bottom: 12px; }
+    .board-list { display: flex; flex-direction: column; gap: 18px; }
+    .board-post-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .board-post-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .board-post-title { font-size: 1.15rem; font-weight: 800; line-height: 1.45; word-break: break-word; }
+    .board-post-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .board-post-body { font-size: 0.96rem; color: #1e293b; white-space: pre-wrap; word-break: break-word; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 14px; }
+
+    .col-num { width: 56px; text-align: center; font-weight: 700; color: var(--muted); }
+    .empty-cell { text-align: center; color: var(--muted); padding: 28px 12px; }
+
+    @media (max-width: 768px) {
+      main { margin-top: 12px; padding: 0 12px; }
+      .card, .master-card, .board-post-card { padding: 14px; border-radius: 12px; }
+      .header-inner { padding: 10px 14px; }
+      .brand { font-size: 1.05rem; }
+      .table-wrap { border: none; background: transparent; overflow: visible; }
+      table { min-width: 0; background: transparent; border-collapse: separate; }
+      thead { display: none; }
+      tbody { display: flex; flex-direction: column; gap: 12px; }
+      tr.question-row { display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04); }
+      .master-table tr.question-row { border-color: #ddd6fe; }
+      .master-meta-stack, .master-actions-stack { flex-direction: row; align-items: center; flex-wrap: wrap; }
+      tr.question-row.has-explanation-open { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; border-bottom-style: dashed; }
+      tr.question-row td { border: none; padding: 0; width: 100% !important; text-align: left; }
+      tr.question-row td.col-num { display: inline-flex; align-items: center; gap: 6px; width: auto !important; font-size: 0.78rem; color: var(--muted); }
+      tr.question-row td.col-num::before { content: "No."; font-weight: 600; }
+      .question-trigger { padding: 4px 0; font-size: 1rem; }
+      .question-title { font-size: 1rem; line-height: 1.55; }
+      tr.question-row td.col-answer { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 8px 10px !important; font-size: 0.94rem; }
+      tr.question-row td.col-answer::before { content: "解答："; font-weight: 700; color: #991b1b; margin-right: 4px; }
+      tr.explanation-row { display: block; margin-top: -12px; background: #f8fafc; border: 1px solid var(--border); border-top: none; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+      tr.explanation-row td { display: block; padding: 10px 14px 12px !important; font-size: 0.9rem; border: none; }
+      .author-input, .comment-form .btn { width: 100%; flex: 1 1 100%; }
+      .empty-cell { display: block; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 24px 14px !important; }
+      .btn-row .btn, .btn-row .btn-danger-sm { flex: 1 1 auto; }
+    }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 22px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); max-height: 90vh; overflow-y: auto; }
+    .modal-card-wide { max-width: 560px; }
+    .modal-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; color: var(--master); }
+    .modal-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+    .modal-error { color: var(--danger); font-size: 0.82rem; font-weight: 700; margin-top: 6px; display: none; }
+    .import-mode-group { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; font-size: 0.88rem; }
+    .import-mode-group label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; left: 20px; max-width: 420px; margin-left: auto; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.88rem; opacity: 0; transform: translateY(8px); transition: all 0.2s ease; pointer-events: none; z-index: 150; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">クイズ置き場</div>
+      <div class="menu-wrapper" id="menu-wrapper">
+        <button id="btn-hamburger" class="btn-hamburger" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="nav-dropdown">≡</button>
+        <nav id="nav-dropdown" class="dropdown-menu" aria-label="メニュー">
+          <button id="mode-list" class="menu-item-btn active" type="button"><span>一覧表（置き場）</span></button>
+          <button id="mode-add" class="menu-item-btn" type="button"><span>＋ 問題を追加</span></button>
+          <button id="mode-board" class="menu-item-btn" type="button"><span>💬 掲示板</span><span id="board-count-badge" style="font-size:0.76rem; opacity:0.8;">0</span></button>
+          <div class="menu-divider"></div>
+          <button id="btn-toggle-answer" class="menu-item-btn" type="button" aria-pressed="true"><span>解答表記</span><span id="answer-state-label">オン</span></button>
+          <button id="btn-toggle-furigana" class="menu-item-btn" type="button" aria-pressed="true"><span>ふりがな表記</span><span id="furigana-state-label">オン</span></button>
+          <div class="menu-divider"></div>
+          <button id="menu-export-json" class="menu-item-btn" type="button"><span>JSONをダウンロード</span><span>⬇</span></button>
+          <button id="menu-import-json" class="menu-item-btn" type="button"><span>JSONを読み込む</span><span>⬆</span></button>
+          <div class="menu-divider"></div>
+          <button id="btn-open-master" class="menu-item-btn master-btn" type="button"><span>管理者設定</span><span id="master-state-label">🔒</span></button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <input type="file" id="json-file-input" accept=".json,application/json" style="display: none;" />
+
+  <main>
+    <section id="master-panel" class="master-card" style="display: none;">
+      <h2>
+        <span>管理者設定（Supabase共有・タグ変更/削除・承認・編集・削除）</span>
+        <div class="btn-row">
+          <button type="button" id="btn-toggle-auto-approve" class="btn btn-sm btn-auto-approve-off" aria-pressed="false">常に承認：オフ</button>
+          <button type="button" id="master-export-json" class="btn btn-secondary btn-sm">JSONをダウンロード</button>
+          <button type="button" id="master-import-json" class="btn btn-secondary btn-sm">JSONを読み込む</button>
+          <button type="button" id="btn-approve-all" class="btn btn-master-action btn-sm">未承認をすべて承認</button>
+          <button type="button" id="btn-lock-master" class="btn btn-secondary btn-sm">ロック（終了）</button>
+        </div>
+      </h2>
+
+      <div class="sync-bar">
+        <div class="filter-box">
+          <label for="auto-sync-interval" style="margin:0; font-weight:700;">Supabase 自動更新：</label>
+          <select id="auto-sync-interval">
+            <option value="0">オフ</option>
+            <option value="60">1分ごと</option>
+            <option value="300" selected>5分ごと</option>
+            <option value="900">15分ごと</option>
+          </select>
+          <span class="shared-badge">全員共有</span>
+          <span id="last-sync-label" style="color:var(--muted);">Supabase同期状態：確認中...</span>
+        </div>
+        <button type="button" id="btn-sync-now" class="btn btn-secondary btn-sm">今すぐ再読み込み</button>
+      </div>
+
+      <div class="danger-zone-box">
+        <div class="danger-zone-header">
+          <div>
+            <div class="danger-zone-title">⚠ 危険操作：登録済みの問題をすべて削除</div>
+            <div class="danger-zone-desc">誤クリック防止のため、解除 →「全削除」入力 → 2.5秒間の長押しが必要です。</div>
+          </div>
+          <button type="button" id="btn-toggle-delete-guard" class="btn-danger-sm">全削除操作を開く</button>
+        </div>
+        <div id="danger-guard-panel" class="danger-guard-panel">
+          <div class="danger-confirm-row">
+            <label for="delete-all-confirm-input" style="margin:0; color:#991b1b;">確認のため <strong>全削除</strong> と入力：</label>
+            <input type="text" id="delete-all-confirm-input" class="danger-confirm-input" placeholder="全削除" autocomplete="off" />
+            <button type="button" id="btn-hold-clear-all" class="btn-hold-delete" disabled>
+              <span id="hold-progress-fill" class="hold-progress-fill"></span>
+              <span id="hold-btn-label" class="hold-btn-label">「全削除」入力後に2.5秒長押し</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pw-settings-box">
+        <div class="pw-settings-title">タグ名の変更・削除（全問題に一括反映）</div>
+        <form id="rename-tag-form">
+          <div class="tag-rename-grid">
+            <div>
+              <label for="rename-old-tag-select">対象タグを選択</label>
+              <select id="rename-old-tag-select" class="form-select"><option value="">タグを選択してください</option></select>
+            </div>
+            <div>
+              <label for="rename-old-tag-input">または現在のタグ名 <span class="hint">（手入力可）</span></label>
+              <input type="text" id="rename-old-tag-input" placeholder="例：地理" />
+            </div>
+            <div>
+              <label for="rename-new-tag-input">新しいタグ名 <span class="hint">（変更時）</span></label>
+              <input type="text" id="rename-new-tag-input" placeholder="例：日本地理" />
+            </div>
+            <div>
+              <button type="submit" id="btn-rename-tag" class="btn btn-master-action btn-sm" style="width:100%;">タグ名を変更</button>
+            </div>
+          </div>
+        </form>
+        <div class="tag-delete-row">
+          <span class="hint" style="margin:0;">選択または入力した「対象タグ」を全問題から削除します（問題自体は削除されません）：</span>
+          <button type="button" id="btn-delete-tag" class="btn-danger-sm">選択したタグを削除</button>
+        </div>
+      </div>
+
+      <div class="pw-settings-box">
+        <div class="pw-settings-title">管理者パスワードの変更・共有保存</div>
+        <form id="change-pw-form">
+          <div class="pw-grid">
+            <div><label for="current-pw-input">現在のパスワード</label><input type="password" id="current-pw-input" placeholder="現在のパスワード" required /></div>
+            <div><label for="new-pw-input">新しいパスワード</label><input type="password" id="new-pw-input" placeholder="新しいパスワード" required /></div>
+            <div><label for="confirm-pw-input">新しいパスワード（確認）</label><input type="password" id="confirm-pw-input" placeholder="もう一度入力" required /></div>
+          </div>
+          <div class="btn-row">
+            <button type="submit" id="btn-save-pw" class="btn btn-master-action btn-sm">全員に保存</button>
+            <button type="button" id="btn-reset-default-pw" class="btn btn-secondary btn-sm">初期パスワードに戻す</button>
+          </div>
+        </form>
+      </div>
+
+      <p class="sub-caption">※ 「常に承認」「Supabase 自動更新」「管理者パスワード」はSupabaseで全員共有されます。</p>
+
+      <div class="master-filter-bar">
+        <div class="search-filter-controls">
+          <div class="search-box">
+            <label for="master-search-input" style="margin:0;">検索：</label>
+            <input type="search" id="master-search-input" class="search-input" placeholder="問題文・解答・解説・タグを検索" />
+            <button type="button" id="btn-clear-master-search" class="btn-clear-search">クリア</button>
+          </div>
+          <div class="filter-box">
+            <label for="master-status-filter" style="margin:0;">状態：</label>
+            <select id="master-status-filter">
+              <option value="all" selected>すべて</option>
+              <option value="pending">未承認のみ</option>
+              <option value="approved">承認済みのみ</option>
+            </select>
+          </div>
+          <div class="filter-box">
+            <label for="master-tag-filter" style="margin:0;">タグ：</label>
+            <select id="master-tag-filter"><option value="">すべてのタグ</option></select>
+          </div>
+          <div class="filter-box">
+            <label for="master-page-size" style="margin:0;">1頁表示：</label>
+            <select id="master-page-size" aria-label="管理者一覧1ページ表示数">
+              <option value="30" selected>30問</option>
+              <option value="50">50問</option>
+              <option value="100">100問</option>
+              <option value="all">すべて</option>
+            </select>
+          </div>
+          <div class="filter-box">
+            <label for="master-diff-min" style="margin:0;">難易度：</label>
+            <select id="master-diff-min" aria-label="管理者最小難易度"></select>
+            <span>〜</span>
+            <select id="master-diff-max" aria-label="管理者最大難易度"></select>
+          </div>
+          <button type="button" id="btn-reset-master-filter" class="btn-clear-search">条件リセット</button>
+        </div>
+        <span id="master-filtered-count" class="master-count-label">表示 0 / 全0問</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="master-table">
+          <thead>
+            <tr>
+              <th class="col-num">No.</th>
+              <th style="min-width:142px;">状態 / 難易度</th>
+              <th style="min-width:240px;">問題文（クリックで解説・共有コメント）</th>
+              <th style="min-width:145px;">タグ</th>
+              <th class="col-answer" style="min-width:155px;">解答</th>
+              <th style="min-width:185px;">管理操作</th>
+            </tr>
+          </thead>
+          <tbody id="master-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="master-page-info" class="page-info">1 / 1 ページ</span>
+        <div class="pagination-btns">
+          <button type="button" id="btn-master-prev-page" class="btn btn-secondary btn-sm">← 前のページ</button>
+          <button type="button" id="btn-master-next-page" class="btn btn-secondary btn-sm">次のページ →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-list" class="card">
+      <h2>
+        <span>クイズ置き場 一覧（表示 <span id="quiz-count">0</span>問）</span>
+        <span id="list-shared-sync-info" style="font-size:0.78rem; font-weight:600; color:var(--muted);">自動更新：確認中</span>
+      </h2>
+      <div id="quick-tag-bar" class="quick-tag-bar" style="display: none;"></div>
+      <div class="toolbar-row">
+        <div class="search-filter-controls">
+          <div class="search-box">
+            <label for="list-search-input" style="margin:0;">検索：</label>
+            <input type="search" id="list-search-input" class="search-input" placeholder="問題文・解答・解説・タグを検索" />
+            <button type="button" id="btn-clear-list-search" class="btn-clear-search">クリア</button>
+          </div>
+          <div class="filter-box">
+            <label for="list-tag-filter" style="margin:0;">タグ：</label>
+            <select id="list-tag-filter"><option value="">すべてのタグ</option></select>
+          </div>
+          <div class="filter-box">
+            <label for="list-display-limit" style="margin:0;">表示数：</label>
+            <select id="list-display-limit" aria-label="表示問題数">
+              <option value="50" selected>50問</option>
+              <option value="100">100問</option>
+            </select>
+          </div>
+          <div class="filter-box">
+            <label for="list-diff-min" style="margin:0;">難易度：</label>
+            <select id="list-diff-min" aria-label="最小難易度"></select>
+            <span>〜</span>
+            <select id="list-diff-max" aria-label="最大難易度"></select>
+          </div>
+        </div>
+      </div>
+      <p class="sub-caption">※ 一覧モードは基本50問（100問も選択可）を表示します。サイトを開いたときからシャッフルされた順番で表示されます。問題文をタップ（クリック）すると下に解説と共有コメントが表示されます。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-num">No.</th>
+              <th style="min-width:130px;">難易度</th>
+              <th style="min-width:230px;">問題文（クリックで解説・共有コメント）</th>
+              <th style="min-width:150px;">タグ</th>
+              <th class="col-answer" style="min-width:170px;">解答</th>
+            </tr>
+          </thead>
+          <tbody id="stock-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-add" class="card" style="display: none;">
+      <h2>
+        <span>問題を追加モード</span>
+        <button type="button" id="btn-go-list" class="btn btn-secondary">← 一覧表に戻る</button>
+      </h2>
+      <div id="add-mode-notice" class="notice-box">追加された問題は「未承認」状態で保存されます。管理者設定で承認されると一覧表に表示されます。</div>
+      <form id="quiz-form">
+        <div class="form-group">
+          <label for="q-text">問題文 <span class="hint">（必須／{漢字|ふりがな} でルビ指定可）</span></label>
+          <input type="text" id="q-text" placeholder="例：{日本|にほん}の{首都|しゅと}はどこですか？" required />
+        </div>
+        <div class="form-grid">
+          <div><label for="q-answer">解答 <span class="hint">（必須）</span></label><input type="text" id="q-answer" placeholder="例：{東京都|とうきょうと}" required /></div>
+          <div>
+            <label for="q-difficulty">難易度 <span class="hint">（1〜5・0.5刻み）</span></label>
+            <select id="q-difficulty" class="form-select"></select>
+          </div>
+          <div>
+            <label for="q-tags">タグ <span class="hint">（カンマ・読点・空白で複数可／任意）</span></label>
+            <input type="text" id="q-tags" placeholder="例：地理, 日本, 基礎" />
+            <div id="add-suggest-tags" class="suggest-tags-box" style="display: none;"></div>
+          </div>
+          <div><label for="q-explain">解説 <span class="hint">（クリック時に表示・任意）</span></label><input type="text" id="q-explain" placeholder="解説を入力" /></div>
+        </div>
+        <div class="btn-row">
+          <button type="submit" id="btn-submit-add" class="btn btn-primary">追加して一覧表へ</button>
+          <button type="button" id="btn-add-stay" class="btn btn-secondary">追加して続けて入力</button>
+          <button type="button" id="btn-auto-ruby-add" class="btn btn-secondary">ふりがなを整形・自動付与</button>
+          <button type="button" id="btn-sample" class="btn btn-secondary">サンプル問題を読み込む</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-board" class="card" style="display: none;">
+      <h2>
+        <span>💬 掲示板（投稿 <span id="board-post-count">0</span>件）</span>
+        <div class="btn-row">
+          <button type="button" id="btn-refresh-board" class="btn btn-secondary btn-sm">↻ 最新に更新</button>
+          <button type="button" id="btn-board-go-list" class="btn btn-secondary btn-sm">← 一覧表に戻る</button>
+        </div>
+      </h2>
+      <p class="sub-caption">みんなで作ったクイズの感想・リクエスト・雑談などを自由に投稿してコメントし合える共有掲示板です。</p>
+      <div class="board-composer">
+        <div class="board-composer-title">新しい投稿を作成</div>
+        <form id="board-post-form">
+          <div class="form-grid">
+            <div><label for="board-author-input">投稿者名 <span class="hint">（未入力時は「匿名」）</span></label><input type="text" id="board-author-input" maxlength="30" placeholder="例：クイズ好き太郎" /></div>
+            <div><label for="board-title-input">タイトル <span class="hint">（必須）</span></label><input type="text" id="board-title-input" maxlength="80" placeholder="例：歴史クイズのリクエスト募集！" required /></div>
+          </div>
+          <div class="form-group">
+            <label for="board-body-input">本文 <span class="hint">（必須）</span></label>
+            <textarea id="board-body-input" class="form-textarea" maxlength="1000" placeholder="伝えたいことや相談、感想などを詳しく書いてください..." required></textarea>
+          </div>
+          <div class="btn-row"><button type="submit" id="btn-submit-board-post" class="btn btn-primary">掲示板に投稿する</button></div>
+        </form>
+      </div>
+      <div class="toolbar-row">
+        <div class="search-box">
+          <label for="board-search-input" style="margin:0;">掲示板検索：</label>
+          <input type="search" id="board-search-input" class="search-input" placeholder="タイトル・本文・投稿者名・コメントを検索" />
+          <button type="button" id="btn-clear-board-search" class="btn-clear-search">クリア</button>
+        </div>
+      </div>
+      <div id="board-post-list" class="board-list"></div>
+    </section>
+  </main>
+
+  <div id="password-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div id="modal-title" class="modal-title">管理者設定認証</div>
+      <p class="modal-desc">管理者設定に入るには共有パスワードを入力してください。</p>
+      <form id="password-form">
+        <label for="master-pw-input">パスワード</label>
+        <input type="password" id="master-pw-input" placeholder="パスワードを入力" autocomplete="current-password" required />
+        <div id="modal-error" class="modal-error">パスワードが正しくありません。</div>
+        <div class="btn-row" style="margin-top: 14px; justify-content: flex-end;">
+          <button type="button" id="btn-cancel-pw" class="btn btn-secondary">キャンセル</button>
+          <button type="submit" id="btn-submit-pw" class="btn btn-master-action">認証して開く</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div id="edit-modal-title" class="modal-title">問題を編集</div>
+      <p class="modal-desc">問題の内容を変更して保存します（{漢字|ふりがな} 記法も使えます）。</p>
+      <form id="edit-question-form">
+        <input type="hidden" id="edit-q-id" />
+        <div class="form-group"><label for="edit-q-text">問題文 <span class="hint">（必須）</span></label><input type="text" id="edit-q-text" required /></div>
+        <div class="form-grid">
+          <div><label for="edit-q-answer">解答 <span class="hint">（必須）</span></label><input type="text" id="edit-q-answer" required /></div>
+          <div>
+            <label for="edit-q-difficulty">難易度 <span class="hint">（1〜5・0.5刻み）</span></label>
+            <select id="edit-q-difficulty" class="form-select"></select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="edit-q-approved">承認状態</label>
+            <select id="edit-q-approved" class="form-select"><option value="true">承認済み</option><option value="false">未承認</option></select>
+          </div>
+          <div>
+            <label for="edit-q-tags">タグ <span class="hint">（カンマ・読点・空白区切り）</span></label>
+            <input type="text" id="edit-q-tags" />
+            <div id="edit-suggest-tags" class="suggest-tags-box" style="display: none;"></div>
+          </div>
+        </div>
+        <div class="form-group"><label for="edit-q-explain">解説</label><input type="text" id="edit-q-explain" /></div>
+        <div class="btn-row" style="margin-top: 14px; justify-content: flex-end;">
+          <button type="button" id="btn-auto-ruby-edit" class="btn btn-secondary btn-sm">ふりがなを整形・自動付与</button>
+          <button type="button" id="btn-cancel-edit" class="btn btn-secondary">キャンセル</button>
+          <button type="submit" class="btn btn-master-action">変更を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="import-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-card">
+      <div id="import-modal-title" class="modal-title" style="color: var(--primary);">JSONデータの読み込み</div>
+      <p id="import-file-name" class="modal-desc" style="margin-bottom: 8px;"></p>
+      <div class="import-mode-group">
+        <label><input type="radio" name="importMode" value="append" checked /><span>現在の問題に追加する</span></label>
+        <label><input type="radio" name="importMode" value="replace" /><span>現在の問題をすべて上書きする</span></label>
+      </div>
+      <div class="btn-row" style="justify-content: flex-end;">
+        <button type="button" id="btn-cancel-import" class="btn btn-secondary">キャンセル</button>
+        <button type="button" id="btn-confirm-import" class="btn btn-primary">読み込む</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SUPABASE_URL = "https://bttjavxqauxpqndivnii.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_T4MYGZe4Xu6nMf9m5lSXkg_6fbm2aJk";
+    const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/questions`;
+    const SETTINGS_ENDPOINT = `${SUPABASE_URL}/rest/v1/app_settings`;
+    const COMMENTS_ENDPOINT = `${SUPABASE_URL}/rest/v1/comments`;
+    const BOARD_POSTS_ENDPOINT = `${SUPABASE_URL}/rest/v1/board_posts`;
+    const BOARD_COMMENTS_ENDPOINT = `${SUPABASE_URL}/rest/v1/board_comments`;
+
+    const KEYS = {
+      autoApprove: "quiz_okiba_auto_approve_v1",
+      syncInterval: "quiz_okiba_sync_interval_v1",
+      furigana: "quiz_okiba_furigana_v1",
+      author: "quiz_okiba_author_name_v1",
+      listLimit: "quiz_okiba_list_limit_v1",
+      masterPageSize: "quiz_okiba_master_page_size_v1"
+    };
+    const DEFAULT_MASTER_PASSWORD = "master123";
+    const DEFAULT_SYNC_INTERVAL_SEC = 300;
+    const DEFAULT_LIST_DISPLAY_LIMIT = 50;
+    const HOLD_DELETE_DURATION_MS = 2500;
+    const DELETE_CONFIRM_WORD = "全削除";
+
+    const DIFFICULTY_VALUES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+    const DIFFICULTY_LABELS = {
+      1: "★1（とても簡単）",
+      1.5: "★1.5",
+      2: "★2（簡単）",
+      2.5: "★2.5",
+      3: "★3（普通）",
+      3.5: "★3.5",
+      4: "★4（難しい）",
+      4.5: "★4.5",
+      5: "★5（超難問）"
+    };
+
+    const KANJI_READING_DICT = [
+      ["都道府県", "とどうふけん"], ["インターネット", "いんたーねっと"], ["プログラミング", "ぷろぐらみんぐ"],
+      ["北海道", "ほっかいどう"], ["東京都", "とうきょうと"], ["大阪府", "おおさかふ"], ["京都府", "きょうとふ"],
+      ["神奈川県", "かながわけん"], ["埼玉県", "さいたまけん"], ["千葉県", "ちばけん"], ["愛知県", "あいちけん"],
+      ["兵庫県", "ひょうごけん"], ["福岡県", "ふくおかけん"], ["沖縄県", "おきなわけん"], ["奈良県", "ならけん"],
+      ["問題文", "もんだいぶん"], ["問題", "もんだい"], ["解答", "かいとう"], ["解説", "かいせつ"], ["首都", "しゅと"],
+      ["日本", "にほん"], ["世界", "せかい"], ["歴史", "れきし"], ["地理", "ちり"], ["理科", "りか"], ["数学", "すうがく"],
+      ["英語", "えいご"], ["国語", "こくご"], ["社会", "しゃかい"], ["見出し", "みだし"], ["文字色", "もじいろ"],
+      ["背景色", "はいけいしょく"], ["宣言", "せんげん"], ["変数", "へんすう"], ["定数", "ていすう"], ["関数", "かんすう"],
+      ["配列", "はいれつ"], ["要素", "ようそ"], ["属性", "ぞくせい"], ["画像", "がぞう"], ["画面", "がめん"], ["文字", "もじ"],
+      ["数字", "すうじ"], ["意味", "いみ"], ["理由", "りゆう"], ["特徴", "とくちょう"], ["種類", "しゅるい"], ["時代", "じだい"],
+      ["人物", "じんぶつ"], ["出来事", "できごと"], ["山脈", "さんみゃく"], ["川", "かわ"], ["海", "うみ"], ["島", "しま"],
+      ["国", "くに"], ["市", "し"], ["町", "まち"], ["村", "むら"]
+    ].sort((a, b) => b[0].length - a[0].length);
+
+    const SAMPLE_QUESTIONS = [
+      { question: "HTMLで最も大きい<ruby>見出<rt>みだ</rt></ruby>しを表すタグは何ですか？", answer: "<h1>", difficulty: 1, tags: ["HTML", "Web基礎"], explanation: "<h1>〜<h6>が<ruby>見出<rt>みだ</rt></ruby>しタグで、<h1>が最上位の<ruby>見出<rt>みだ</rt></ruby>しです。", approved: true },
+      { question: "CSSで<ruby>文字色<rt>もじいろ</rt></ruby>を指定するプロパティ名は何ですか？", answer: "color", difficulty: 2, tags: ["CSS", "Web基礎"], explanation: "<ruby>文字色<rt>もじいろ</rt></ruby>は color、<ruby>背景色<rt>はいけいしょく</rt></ruby>は background-color を指定します。", approved: true },
+      { question: "JavaScriptで再代入できない<ruby>定数<rt>ていすう</rt></ruby>を<ruby>宣言<rt>せんげん</rt></ruby>するキーワードは何ですか？", answer: "const", difficulty: 3, tags: ["JavaScript", "プログラミング"], explanation: "const は再代入不可、let は再代入可能な<ruby>変数<rt>へんすう</rt></ruby><ruby>宣言<rt>せんげん</rt></ruby>です。", approved: true }
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const sbHeaders = (extra = {}) => ({ apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json", ...extra });
+    const escapePlain = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function normalizeDifficulty(v) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return 3;
+      const clamped = Math.min(5, Math.max(1, n));
+      return Math.round(clamped * 2) / 2;
+    }
+
+    function formatDifficultyNumber(diff) {
+      const d = normalizeDifficulty(diff);
+      return Number.isInteger(d) ? String(d) : d.toFixed(1);
+    }
+
+    function populateDifficultySelects() {
+      const addSel = $("q-difficulty");
+      addSel.innerHTML = DIFFICULTY_VALUES.map((v) => `<option value="${v}" ${v === 3 ? "selected" : ""}>${DIFFICULTY_LABELS[v] || `★${formatDifficultyNumber(v)}`}</option>`).join("");
+
+      const editSel = $("edit-q-difficulty");
+      editSel.innerHTML = DIFFICULTY_VALUES.map((v) => `<option value="${v}">★${formatDifficultyNumber(v)}</option>`).join("");
+
+      const minOpts = DIFFICULTY_VALUES.map((v) => `<option value="${v}" ${v === 1 ? "selected" : ""}>★${formatDifficultyNumber(v)}</option>`).join("");
+      const maxOpts = DIFFICULTY_VALUES.map((v) => `<option value="${v}" ${v === 5 ? "selected" : ""}>★${formatDifficultyNumber(v)}</option>`).join("");
+
+      $("list-diff-min").innerHTML = minOpts;
+      $("list-diff-max").innerHTML = maxOpts;
+      $("master-diff-min").innerHTML = minOpts;
+      $("master-diff-max").innerHTML = maxOpts;
+    }
+
+    const normalizeAuthor = (r) => String(r ?? "").trim() || "匿名";
+    const parseTags = (raw) => Array.isArray(raw) ? [...new Set(raw.map((t) => String(t).trim()).filter(Boolean))] : raw ? [...new Set(String(raw).split(/[,、\s ]+/).map((t) => t.trim()).filter(Boolean))] : [];
+    const stripRubyText = (raw) => String(raw ?? "").replace(/\{([^{}|\n]+)\|([^{}|\n]+)\}/g, "$1 $2").replace(/<rt\b[^>]*>[\s\S]*?<\/rt>/gi, " ").replace(/<[^>]+>/g, "").trim();
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function readStorage(key, fallback) {
+      try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch { return fallback; }
+    }
+    function writeStorage(key, val) {
+      try { localStorage.setItem(key, String(val)); } catch {}
+    }
+
+    function verifyMasterPassword(inputPlain, storedValue) {
+      const candidate = String(inputPlain ?? "");
+      const stored = String(storedValue ?? "");
+      if (!stored) return candidate === DEFAULT_MASTER_PASSWORD;
+      return candidate === stored;
+    }
+
+    function shuffleArray(arr) {
+      const c = [...arr];
+      for (let i = c.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [c[i], c[j]] = [c[j], c[i]];
+      }
+      return c;
+    }
+
+    function formatRubyHtml(rawStr) {
+      const tokens = [];
+      let working = String(rawStr ?? "").replace(/\{([^{}|\n]+)\|([^{}|\n]+)\}/g, (_, base, yomi) => {
+        const t = `@@RUBY_${tokens.length}@@`;
+        tokens.push(`<ruby>${escapePlain(base.trim())}<rt>${escapePlain(yomi.trim())}</rt></ruby>`);
+        return t;
+      });
+      working = working.replace(/<ruby\b[^>]*>[\s\S]*?<\/ruby>/gi, (m) => {
+        const clean = m.replace(/<rt\b[^>]*>([\s\S]*?)<\/rt>/gi, (_, inner) => `<rt>${escapePlain(inner)}</rt>`);
+        const parts = clean.split(/<rt>/i);
+        if (parts.length === 2) {
+          const base = escapePlain(parts[0].replace(/^<ruby\b[^>]*>/i, "").replace(/<[^>]+>/g, ""));
+          const t = `@@RUBY_${tokens.length}@@`;
+          tokens.push(`<ruby>${base}<rt>${parts[1]}`);
+          return t;
+        }
+        return escapePlain(m);
+      });
+      let escaped = escapePlain(working);
+      tokens.forEach((h, i) => { escaped = escaped.replace(`@@RUBY_${i}@@`, h); });
+      return escaped;
+    }
+
+    function applyFuriganaAssist(rawStr) {
+      let str = String(rawStr ?? "").replace(/\{([^{}|\n]+)\|([^{}|\n]+)\}/g, (_, b, y) => `<ruby>${b.trim()}<rt>${y.trim()}</rt></ruby>`);
+      if (!str.trim()) return str;
+      const protectedParts = [];
+      let masked = str.replace(/<ruby\b[^>]*>[\s\S]*?<\/ruby>/gi, (m) => {
+        const k = `__RUBY_P_${protectedParts.length}__`;
+        protectedParts.push(m);
+        return k;
+      });
+      for (const [word, reading] of KANJI_READING_DICT) {
+        if (!masked.includes(word)) continue;
+        const re = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+        masked = masked.replace(re, (match, offset, full) => {
+          if (full.slice(Math.max(0, offset - 20), offset).includes("__RUBY_P_")) return match;
+          const k = `__RUBY_P_${protectedParts.length}__`;
+          protectedParts.push(`<ruby>${match}<rt>${reading}</rt></ruby>`);
+          return k;
+        });
+      }
+      protectedParts.forEach((h, i) => { masked = masked.replace(`__RUBY_P_${i}__`, h); });
+      return masked;
+    }
+
+    function formatShortDate(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function formatSyncIntervalText(sec) {
+      if (!sec || sec <= 0) return "オフ";
+      return sec % 60 === 0 ? `${sec / 60}分ごと` : `${sec}秒ごと`;
+    }
+
+    const savedLimit = Number(readStorage(KEYS.listLimit, String(DEFAULT_LIST_DISPLAY_LIMIT)));
+    let listDisplayLimit = savedLimit === 100 ? 100 : 50;
+
+    const savedMasterPageSize = readStorage(KEYS.masterPageSize, "30");
+    let masterPageSize = ["30", "50", "100", "all"].includes(savedMasterPageSize) ? savedMasterPageSize : "30";
+    let masterCurrentPage = 1;
+
+    let sharedMasterPassword = DEFAULT_MASTER_PASSWORD;
+    let autoApprove = readStorage(KEYS.autoApprove, "false") === "true";
+    let syncIntervalSec = Math.max(0, Math.round(Number(readStorage(KEYS.syncInterval, String(DEFAULT_SYNC_INTERVAL_SEC))) || 0));
+    let furiganaEnabled = readStorage(KEYS.furigana, "true") === "true";
+    let commentsByQuestionId = {};
+    let boardPosts = [];
+    let boardCommentsByPostId = {};
+    let boardSearchQuery = "";
+    let currentMainMode = "list";
+    let syncTimerId = null;
+    let isSyncing = false;
+    let hasInitialShuffled = false;
+    let questions = [];
+    let shuffledOrderIds = [];
+    let openExplanations = {};
+    let selectedListTag = "";
+    let listSearchQuery = "";
+    let listDiffMin = 1, listDiffMax = 5;
+    let masterSearchQuery = "", masterStatusFilter = "all", masterTagFilter = "", masterDiffMin = 1, masterDiffMax = 5;
+    let showAnswer = true, isMasterAuthenticated = false, isMenuOpen = false, pendingImportedQuestions = null;
+
+    const sanitizeQuestionRow = (row) => {
+      if (!row || typeof row !== "object") return null;
+      const question = String(row.question ?? row.q ?? "").trim();
+      const answer = String(row.answer ?? row.a ?? "").trim();
+      if (!question || !answer) return null;
+      return { id: String(row.id), question, answer, difficulty: normalizeDifficulty(row.difficulty ?? row.level), tags: parseTags(row.tags), explanation: String(row.explanation ?? row.explain ?? "").trim(), approved: row.approved === true };
+    };
+
+    const sanitizeImportedItem = (item) => {
+      if (!item || typeof item !== "object") return null;
+      const question = String(item.question ?? item.q ?? "").trim();
+      const answer = String(item.answer ?? item.a ?? "").trim();
+      if (!question || !answer) return null;
+      return { question, answer, difficulty: normalizeDifficulty(item.difficulty ?? item.level), tags: parseTags(item.tags), explanation: String(item.explanation ?? item.explain ?? "").trim(), approved: autoApprove ? true : item.approved === true };
+    };
+
+    async function sbRequest(url, options = {}) {
+      const res = await fetch(url, { cache: "no-store", ...options, headers: sbHeaders(options.headers) });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`Supabaseエラー (${res.status}): ${text}`);
+      return text ? JSON.parse(text) : null;
+    }
+
+    async function upsertDefaultSettings(patch) {
+      const updated = await sbRequest(`${SETTINGS_ENDPOINT}?id=eq.default`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() })
+      });
+      if (!Array.isArray(updated) || updated.length === 0) {
+        await sbRequest(SETTINGS_ENDPOINT, {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({ id: "default", auto_approve: Boolean(autoApprove), ...patch, updated_at: new Date().toISOString() })
+        });
+      }
+    }
+
+    function updateFuriganaUI() {
+      document.body.classList.toggle("hide-furigana", !furiganaEnabled);
+      $("furigana-state-label").textContent = furiganaEnabled ? "オン" : "オフ";
+      $("btn-toggle-furigana").setAttribute("aria-pressed", String(furiganaEnabled));
+    }
+
+    function updateAutoApproveUI() {
+      const btn = $("btn-toggle-auto-approve");
+      btn.textContent = autoApprove ? "常に承認：オン" : "常に承認：オフ";
+      btn.setAttribute("aria-pressed", String(autoApprove));
+      btn.classList.toggle("btn-auto-approve-on", autoApprove);
+      btn.classList.toggle("btn-auto-approve-off", !autoApprove);
+      $("add-mode-notice").textContent = autoApprove
+        ? "現在「常に承認：オン」（共有設定）のため、追加された問題は自動的に「承認済み」として一覧表に反映されます。"
+        : "追加された問題は「未承認」状態で保存されます。管理者設定で承認されると一覧表に表示されます。";
+    }
+
+    function updateListSharedSyncInfo() {
+      $("list-shared-sync-info").textContent = `自動更新（全員共有）：${formatSyncIntervalText(syncIntervalSec)}`;
+    }
+
+    function applyAutoSyncInterval() {
+      if (syncTimerId !== null) { clearInterval(syncTimerId); syncTimerId = null; }
+      $("auto-sync-interval").value = String(syncIntervalSec);
+      updateListSharedSyncInfo();
+      if (syncIntervalSec > 0) {
+        syncTimerId = setInterval(() => fetchQuestionsFromSupabase({ reshuffle: false, silent: true }), syncIntervalSec * 1000);
+      }
+    }
+
+    async function fetchSharedSettings() {
+      try {
+        let rows;
+        try {
+          rows = await sbRequest(`${SETTINGS_ENDPOINT}?id=eq.default&select=id,auto_approve,master_password,sync_interval_sec`);
+        } catch {
+          rows = await sbRequest(`${SETTINGS_ENDPOINT}?id=eq.default&select=id,auto_approve,master_password`);
+        }
+        if (Array.isArray(rows) && rows.length > 0) {
+          const row = rows[0];
+          autoApprove = row.auto_approve === true;
+          writeStorage(KEYS.autoApprove, autoApprove);
+          updateAutoApproveUI();
+          if (row.sync_interval_sec !== undefined && row.sync_interval_sec !== null && Number(row.sync_interval_sec) >= 0) {
+            const nextSec = Math.round(Number(row.sync_interval_sec));
+            if (nextSec !== syncIntervalSec) { syncIntervalSec = nextSec; writeStorage(KEYS.syncInterval, syncIntervalSec); applyAutoSyncInterval(); }
+          }
+          sharedMasterPassword = row.master_password || DEFAULT_MASTER_PASSWORD;
+        } else {
+          sharedMasterPassword = DEFAULT_MASTER_PASSWORD;
+        }
+        updateListSharedSyncInfo();
+      } catch (e) { console.error("共有設定取得エラー:", e); }
+    }
+
+    async function fetchCommentsFromSupabase() {
+      try {
+        const rows = await sbRequest(`${COMMENTS_ENDPOINT}?select=id,question_id,author,body,created_at&order=created_at.asc`);
+        const grouped = {};
+        (Array.isArray(rows) ? rows : []).forEach((r) => {
+          const qid = String(r.question_id ?? "").trim(), body = String(r.body ?? "").trim();
+          if (!qid || !body) return;
+          (grouped[qid] ||= []).push({ id: String(r.id), question_id: qid, author: normalizeAuthor(r.author), body, createdAt: formatShortDate(r.created_at) });
+        });
+        commentsByQuestionId = grouped;
+      } catch (e) { console.error("コメント取得エラー:", e); }
+    }
+
+    function updateBoardCountBadges() {
+      $("board-count-badge").textContent = String(boardPosts.length);
+      $("board-post-count").textContent = String(boardPosts.length);
+    }
+
+    async function fetchBoardFromSupabase() {
+      try {
+        const [posts, comments] = await Promise.all([
+          sbRequest(`${BOARD_POSTS_ENDPOINT}?select=id,author,title,body,created_at&order=created_at.desc`),
+          sbRequest(`${BOARD_COMMENTS_ENDPOINT}?select=id,post_id,author,body,created_at&order=created_at.asc`)
+        ]);
+        boardPosts = (Array.isArray(posts) ? posts : []).map((r) => {
+          const title = String(r.title ?? "").trim(), body = String(r.body ?? "").trim();
+          if (!title && !body) return null;
+          return { id: String(r.id), author: normalizeAuthor(r.author), title: title || "無題", body, createdAt: formatShortDate(r.created_at) };
+        }).filter(Boolean);
+        const grouped = {};
+        (Array.isArray(comments) ? comments : []).forEach((r) => {
+          const pid = String(r.post_id ?? "").trim(), body = String(r.body ?? "").trim();
+          if (!pid || !body) return;
+          (grouped[pid] ||= []).push({ id: String(r.id), post_id: pid, author: normalizeAuthor(r.author), body, createdAt: formatShortDate(r.created_at) });
+        });
+        boardCommentsByPostId = grouped;
+        updateBoardCountBadges();
+        if (currentMainMode === "board") renderBoard();
+      } catch (e) { console.error("掲示板取得エラー:", e); }
+    }
+
+    async function fetchQuestionsFromSupabase({ reshuffle = false, silent = true } = {}) {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        await Promise.all([fetchSharedSettings(), fetchCommentsFromSupabase(), fetchBoardFromSupabase()]);
+        const rows = await sbRequest(`${TABLE_ENDPOINT}?select=id,question,answer,difficulty,tags,explanation,approved,created_at&order=created_at.asc`);
+        const nextList = (Array.isArray(rows) ? rows : []).map(sanitizeQuestionRow).filter(Boolean);
+        const prevIds = new Set(shuffledOrderIds), nextIds = nextList.map((q) => q.id);
+        questions = nextList;
+        if (reshuffle || !hasInitialShuffled || shuffledOrderIds.length === 0) {
+          shuffledOrderIds = shuffleArray(nextIds); hasInitialShuffled = true;
+        } else {
+          shuffledOrderIds = [...shuffledOrderIds.filter((id) => nextIds.includes(id)), ...shuffleArray(nextIds.filter((id) => !prevIds.has(id)))];
+        }
+        const nowStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $("last-sync-label").textContent = `同期済み（${nowStr} / ${questions.length}問）`;
+        renderStockTable();
+        if (isMasterAuthenticated) { syncRenameTagOptions(); renderMasterTable(); }
+        renderSuggestChips($("add-suggest-tags"), $("q-tags"));
+        if (!silent) showToast(`Supabaseから ${questions.length} 問を読み込みました`);
+      } catch (err) {
+        console.error(err);
+        $("last-sync-label").textContent = "通信エラー";
+        if (!silent) showToast(`通信エラー: ${err.message}`);
+      } finally { isSyncing = false; }
+    }
+
+    const insertQuestionToSupabase = (p) => sbRequest(TABLE_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(p) });
+    const updateQuestionInSupabase = (id, p) => sbRequest(`${TABLE_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(p) });
+    const deleteQuestionInSupabase = (id) => sbRequest(`${TABLE_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+    const deleteAllQuestionsInSupabase = () => sbRequest(`${TABLE_ENDPOINT}?id=gt.0`, { method: "DELETE" });
+
+    function setMenuOpen(open) {
+      isMenuOpen = open;
+      $("nav-dropdown").classList.toggle("open", open);
+      $("btn-hamburger").classList.toggle("open", open);
+      $("btn-hamburger").setAttribute("aria-expanded", String(open));
+    }
+
+    function getApprovedQuestionsShuffled() {
+      const map = new Map(questions.filter((q) => q.approved).map((q) => [q.id, q]));
+      const ordered = [];
+      shuffledOrderIds.forEach((id) => { if (map.has(id)) { ordered.push(map.get(id)); map.delete(id); } });
+      map.forEach((q) => ordered.push(q));
+      return ordered;
+    }
+
+    function getAllTags(sourceList = null) {
+      const set = new Set();
+      (Array.isArray(sourceList) ? sourceList : getApprovedQuestionsShuffled()).forEach((q) => (q.tags || []).forEach((t) => set.add(t)));
+      return [...set].sort((a, b) => a.localeCompare(b, "ja"));
+    }
+
+    function getTagCounts(onlyApproved = true) {
+      const counts = new Map();
+      (onlyApproved ? questions.filter((q) => q.approved) : questions).forEach((q) => (q.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+      return [...counts.entries()].sort((a, b) => (b[1] !== a[1] ? b[1] - a[1] : a[0].localeCompare(b[0], "ja")));
+    }
+
+    function renderSuggestChips(containerEl, inputEl) {
+      const entries = getTagCounts(false);
+      if (!entries.length) { containerEl.style.display = "none"; containerEl.innerHTML = ""; return; }
+      const selected = new Set(parseTags(inputEl.value));
+      containerEl.style.display = "flex";
+      containerEl.innerHTML = `<span class="suggest-tags-label">既知タグ一覧（全${entries.length}件・タップで追加/解除）：</span>` +
+        entries.map(([tag, count]) => `<button type="button" class="suggest-chip ${selected.has(tag) ? "selected" : ""}" data-suggest-tag="${escapePlain(tag)}">${selected.has(tag) ? "✓ " : "＋ "}${escapePlain(tag)} (${count})</button>`).join("");
+      containerEl.querySelectorAll("[data-suggest-tag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const set = new Set(parseTags(inputEl.value));
+          set.has(btn.dataset.suggestTag) ? set.delete(btn.dataset.suggestTag) : set.add(btn.dataset.suggestTag);
+          inputEl.value = [...set].join(", ");
+          renderSuggestChips(containerEl, inputEl);
+          inputEl.focus();
+        });
+      });
+    }
+
+    function renderQuickTagBar() {
+      const entries = getTagCounts(true);
+      const bar = $("quick-tag-bar");
+      if (!entries.length) { bar.style.display = "none"; bar.innerHTML = ""; return; }
+      bar.style.display = "flex";
+      bar.innerHTML = `<span class="quick-tag-label">タグで絞込（全${entries.length}種）：</span>` +
+        entries.map(([tag, count]) => `<button type="button" class="filter-chip ${selectedListTag === tag ? "active" : ""}" data-quick-tag="${escapePlain(tag)}"><span>${escapePlain(tag)}</span><span class="chip-count">(${count})</span></button>`).join("") +
+        (selectedListTag ? `<button type="button" id="btn-clear-quick-tag" class="btn-clear-tag">× 絞り込み解除</button>` : "");
+      bar.querySelectorAll("[data-quick-tag]").forEach((btn) => btn.addEventListener("click", () => {
+        selectedListTag = selectedListTag === btn.dataset.quickTag ? "" : btn.dataset.quickTag;
+        $("list-tag-filter").value = selectedListTag;
+        renderStockTable();
+      }));
+      $("btn-clear-quick-tag")?.addEventListener("click", () => { selectedListTag = ""; $("list-tag-filter").value = ""; renderStockTable(); });
+    }
+
+    function buildHalfStarSvg() {
+      return `<svg class="star-half-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="halfGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="50%" stop-color="currentColor"/><stop offset="50%" stop-color="transparent"/></linearGradient></defs><path fill="url(#halfGrad)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2.4l2.95 5.98 6.6.96-4.78 4.65 1.13 6.57L12 17.3l-5.9 3.1 1.13-6.57L2.45 9.34l6.6-.96L12 2.4z"/></svg>`;
+    }
+
+    function renderDifficultyBadge(diff) {
+      const d = normalizeDifficulty(diff);
+      const fullCount = Math.floor(d);
+      const hasHalf = (d * 2) % 2 === 1;
+      const emptyCount = Math.max(0, 5 - fullCount - (hasHalf ? 1 : 0));
+      const colorClass = `diff-${Math.min(5, Math.max(1, Math.round(d)))}`;
+      const numLabel = formatDifficultyNumber(d);
+      const starsHtml =
+        "★".repeat(fullCount) +
+        (hasHalf ? buildHalfStarSvg() : "") +
+        "☆".repeat(emptyCount);
+      return `<span class="diff-badge ${colorClass}" title="難易度 ${numLabel}"><span class="diff-stars">${starsHtml}</span><span class="diff-num">${numLabel}</span></span>`;
+    }
+
+    function renderTagsCell(tags, allowFilter = true) {
+      if (!tags?.length) return `<span style="color:var(--muted);">タグなし</span>`;
+      return `<div class="tag-list">${tags.map((t) => `<span class="tag-chip" ${allowFilter ? `data-filter-tag="${escapePlain(t)}"` : 'style="cursor:default;"'}>${escapePlain(t)}</span>`).join("")}</div>`;
+    }
+
+    function buildCommentListHtml(list, delAttr) {
+      if (!list.length) return `<div style="color:var(--muted); font-size:0.82rem; margin-bottom:8px;">まだコメントはありません。</div>`;
+      return `<div class="comment-list">${list.map((c) => `
+        <div class="comment-item">
+          <div class="comment-body-wrap">
+            <div class="comment-text">${escapePlain(c.body)}</div>
+            <div class="comment-meta"><span class="comment-author">${escapePlain(c.author)}</span><span>${escapePlain(c.createdAt || "")}</span></div>
+          </div>
+          <button type="button" class="btn-comment-del" ${delAttr}="${escapePlain(c.id)}" title="コメントを削除">×</button>
+        </div>`).join("")}</div>`;
+    }
+
+    function buildCommentsHtml(questionId) {
+      const comments = commentsByQuestionId[String(questionId)] || [];
+      return `
+        <div class="comment-section" onclick="event.stopPropagation();">
+          <div class="comment-section-title"><span>コメント（${comments.length}件）</span><span class="comment-shared-tag">全員共有</span></div>
+          ${buildCommentListHtml(comments, "data-del-comment-id")}
+          <form class="comment-form" data-comment-form-qid="${escapePlain(questionId)}">
+            <input type="text" class="author-input" placeholder="投稿者名（匿名可）" maxlength="30" value="${escapePlain(readStorage(KEYS.author, ""))}" />
+            <input type="text" class="comment-input" placeholder="全員に共有されるコメントを入力..." maxlength="200" required />
+            <button type="submit" class="btn btn-primary btn-sm">投稿</button>
+          </form>
+        </div>`;
+    }
+
+    function buildExplanationRowHtml(q, totalCols) {
+      if (!openExplanations[q.id]) return "";
+      const expHtml = q.explanation ? formatRubyHtml(q.explanation) : '<span style="color:var(--muted);">この問題に解説は登録されていません。</span>';
+      return `<tr class="explanation-row"><td colspan="${totalCols}"><div><span class="explanation-box-label">解説：</span>${expHtml}</div>${buildCommentsHtml(q.id)}</td></tr>`;
+    }
+
+    function bindCommentHandlers(container) {
+      container.querySelectorAll("[data-comment-form-qid]").forEach((form) => {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const authorEl = form.querySelector(".author-input"), input = form.querySelector(".comment-input"), submitBtn = form.querySelector('button[type="submit"]');
+          const text = input?.value.trim();
+          if (!text) return;
+          if (authorEl?.value.trim()) writeStorage(KEYS.author, authorEl.value.trim());
+          [authorEl, input, submitBtn].forEach((el) => { if (el) el.disabled = true; });
+          try {
+            await sbRequest(COMMENTS_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ question_id: form.dataset.commentFormQid, author: normalizeAuthor(authorEl?.value), body: text }) });
+            await fetchCommentsFromSupabase();
+            renderStockTable();
+            if (isMasterAuthenticated) renderMasterTable();
+            showToast("共有コメントを追加しました");
+          } catch (err) {
+            showToast(err.message);
+            [authorEl, input, submitBtn].forEach((el) => { if (el) el.disabled = false; });
+          }
+        });
+      });
+      container.querySelectorAll("[data-del-comment-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            await sbRequest(`${COMMENTS_ENDPOINT}?id=eq.${encodeURIComponent(btn.dataset.delCommentId)}`, { method: "DELETE" });
+            await fetchCommentsFromSupabase();
+            renderStockTable();
+            if (isMasterAuthenticated) renderMasterTable();
+            showToast("コメントを削除しました");
+          } catch (err) { showToast(err.message); btn.disabled = false; }
+        });
+      });
+    }
+
+    function bindQuestionTriggers(tbody) {
+      tbody.querySelectorAll("[data-exp-id]").forEach((el) => {
+        const toggle = async () => {
+          const id = el.dataset.expId;
+          openExplanations[id] = !openExplanations[id];
+          if (openExplanations[id]) await fetchCommentsFromSupabase();
+          renderStockTable();
+          if (isMasterAuthenticated) renderMasterTable();
+        };
+        el.addEventListener("click", toggle);
+        el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      });
+    }
+
+    function filterQuestionsList(source, { tag = "", query = "", minDiff = 1, maxDiff = 5, status = "all" } = {}) {
+      const q = String(query || "").trim().toLowerCase();
+      const lo = Math.min(minDiff, maxDiff), hi = Math.max(minDiff, maxDiff);
+      return source.filter((item) => {
+        if (status === "pending" && item.approved) return false;
+        if (status === "approved" && !item.approved) return false;
+        const diff = normalizeDifficulty(item.difficulty);
+        if (diff < lo || diff > hi) return false;
+        if (tag && !item.tags?.includes(tag)) return false;
+        if (!q) return true;
+        const dStr = formatDifficultyNumber(diff);
+        return [stripRubyText(item.question), stripRubyText(item.answer), stripRubyText(item.explanation), item.approved ? "承認済み" : "未承認", `難易度${dStr}`, `★${dStr}`, ...(item.tags || [])].join(" ").toLowerCase().includes(q);
+      });
+    }
+
+    function updateAnswerColumnVisibility() {
+      document.querySelectorAll(".col-answer").forEach((el) => { el.style.display = showAnswer ? "" : "none"; });
+      $("answer-state-label").textContent = showAnswer ? "オン" : "オフ";
+      $("btn-toggle-answer").setAttribute("aria-pressed", String(showAnswer));
+    }
+
+    function renderMasterTable() {
+      if (!isMasterAuthenticated) return;
+      const masterTags = getAllTags(questions);
+      if (masterTagFilter && !masterTags.includes(masterTagFilter)) masterTagFilter = "";
+      $("master-tag-filter").innerHTML = `<option value="">すべてのタグ</option>` + masterTags.map((t) => `<option value="${escapePlain(t)}" ${t === masterTagFilter ? "selected" : ""}>${escapePlain(t)}</option>`).join("");
+      $("master-page-size").value = masterPageSize;
+      syncHoldDeleteButtonState();
+
+      const filtered = filterQuestionsList(questions, { tag: masterTagFilter, query: masterSearchQuery, minDiff: masterDiffMin, maxDiff: masterDiffMax, status: masterStatusFilter });
+      const totalCols = showAnswer ? 6 : 5;
+
+      const perPage = masterPageSize === "all" ? Math.max(1, filtered.length) : Number(masterPageSize);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (masterCurrentPage > totalPages) masterCurrentPage = totalPages;
+      if (masterCurrentPage < 1) masterCurrentPage = 1;
+
+      const startIdx = masterPageSize === "all" ? 0 : (masterCurrentPage - 1) * perPage;
+      const paged = masterPageSize === "all" ? filtered : filtered.slice(startIdx, startIdx + perPage);
+
+      $("master-filtered-count").textContent = filtered.length > 0
+        ? `表示 ${startIdx + 1}〜${startIdx + paged.length} / 該当${filtered.length}問（全${questions.length}問）`
+        : `表示 0 / 全${questions.length}問`;
+      $("master-page-info").textContent = `${masterCurrentPage} / ${totalPages} ページ`;
+      $("btn-master-prev-page").disabled = masterCurrentPage <= 1 || filtered.length === 0;
+      $("btn-master-next-page").disabled = masterCurrentPage >= totalPages || filtered.length === 0;
+
+      if (!paged.length) {
+        $("master-table-body").innerHTML = `<tr><td colspan="${totalCols}" class="empty-cell">${questions.length === 0 ? "Supabaseに登録されている問題はありません。" : "検索・絞り込み条件に一致する問題はありません。"}</td></tr>`;
+        updateAnswerColumnVisibility();
+        return;
+      }
+
+      $("master-table-body").innerHTML = paged.map((q, idx) => {
+        const displayNum = startIdx + idx + 1;
+        const isOpen = !!openExplanations[q.id];
+        const cCount = (commentsByQuestionId[String(q.id)] || []).length;
+        const statusBadge = q.approved ? `<span class="status-approved">承認済み</span>` : `<span class="status-pending">未承認</span>`;
+        const approveBtn = q.approved
+          ? `<button type="button" class="btn-unapprove-sm" data-toggle-approve="${escapePlain(q.id)}">未承認に戻す</button>`
+          : `<button type="button" class="btn-approve-sm" data-toggle-approve="${escapePlain(q.id)}">承認</button>`;
+        return `
+          <tr class="question-row ${isOpen ? "has-explanation-open" : ""}">
+            <td class="col-num">${displayNum}</td>
+            <td><div class="master-meta-stack">${statusBadge}${renderDifficultyBadge(q.difficulty)}</div></td>
+            <td>
+              <div class="question-trigger" data-exp-id="${escapePlain(q.id)}" role="button" tabindex="0" aria-expanded="${isOpen}">
+                <span class="caret">${isOpen ? "▾" : "▸"}</span>
+                <div>
+                  <strong class="question-title">${formatRubyHtml(q.question)}</strong>
+                  ${cCount ? `<span class="comment-count-badge">💬 ${cCount}</span>` : ""}
+                  <div class="master-q-sub">${q.explanation ? "解説あり" : "解説なし"}・タップで詳細</div>
+                </div>
+              </div>
+            </td>
+            <td>${renderTagsCell(q.tags, false)}</td>
+            <td class="col-answer"><span class="answer-red">${formatRubyHtml(q.answer)}</span></td>
+            <td><div class="master-actions-stack">${approveBtn}<button type="button" class="btn-edit-sm" data-edit-id="${escapePlain(q.id)}">編集</button><button type="button" class="btn-danger-sm" data-delete-id="${escapePlain(q.id)}">削除</button></div></td>
+          </tr>
+          ${buildExplanationRowHtml(q, totalCols)}
+        `;
+      }).join("");
+
+      const tbody = $("master-table-body");
+      bindQuestionTriggers(tbody);
+      tbody.querySelectorAll("[data-toggle-approve]").forEach((btn) => btn.addEventListener("click", async () => {
+        const target = questions.find((q) => q.id === btn.dataset.toggleApprove);
+        if (!target) return;
+        try { await updateQuestionInSupabase(target.id, { approved: !target.approved }); await fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); showToast("承認状態を更新しました"); } catch (e) { showToast(e.message); }
+      }));
+      tbody.querySelectorAll("[data-edit-id]").forEach((btn) => btn.addEventListener("click", () => openEditModal(btn.dataset.editId)));
+      tbody.querySelectorAll("[data-delete-id]").forEach((btn) => btn.addEventListener("click", async () => {
+        try { await deleteQuestionInSupabase(btn.dataset.deleteId); delete openExplanations[btn.dataset.deleteId]; await fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); showToast("問題を削除しました"); } catch (e) { showToast(e.message); }
+      }));
+      bindCommentHandlers(tbody);
+      updateAnswerColumnVisibility();
+    }
+
+    function renderStockTable() {
+      const allTags = getAllTags();
+      if (selectedListTag && !allTags.includes(selectedListTag)) selectedListTag = "";
+      $("list-tag-filter").innerHTML = `<option value="">すべてのタグ</option>` + allTags.map((t) => `<option value="${escapePlain(t)}" ${t === selectedListTag ? "selected" : ""}>${escapePlain(t)}</option>`).join("");
+      $("list-display-limit").value = String(listDisplayLimit);
+      renderQuickTagBar();
+
+      const matched = filterQuestionsList(getApprovedQuestionsShuffled(), { tag: selectedListTag, query: listSearchQuery, minDiff: listDiffMin, maxDiff: listDiffMax });
+      const limited = matched.slice(0, listDisplayLimit);
+      $("quiz-count").textContent = matched.length > listDisplayLimit ? `${limited.length} / 該当${matched.length}` : String(limited.length);
+      const totalCols = showAnswer ? 5 : 4;
+
+      if (!limited.length) {
+        $("stock-table-body").innerHTML = `<tr><td colspan="${totalCols}" class="empty-cell">${questions.some((q) => q.approved) ? "検索・絞り込み条件（キーワード・タグ・難易度範囲）に一致する問題はありません。" : "表示できる承認済みの問題がありません。「≡」メニューの「＋ 問題を追加」で追加後、管理者設定で承認してください。"}</td></tr>`;
+        updateAnswerColumnVisibility();
+        return;
+      }
+
+      $("stock-table-body").innerHTML = limited.map((q, idx) => {
+        const isOpen = !!openExplanations[q.id];
+        const cCount = (commentsByQuestionId[String(q.id)] || []).length;
+        return `
+          <tr class="question-row ${isOpen ? "has-explanation-open" : ""}">
+            <td class="col-num">${idx + 1}</td>
+            <td>${renderDifficultyBadge(q.difficulty)}</td>
+            <td>
+              <div class="question-trigger" data-exp-id="${escapePlain(q.id)}" role="button" tabindex="0" aria-expanded="${isOpen}">
+                <span class="caret">${isOpen ? "▾" : "▸"}</span>
+                <div><strong class="question-title">${formatRubyHtml(q.question)}</strong>${cCount ? `<span class="comment-count-badge">💬 ${cCount}</span>` : ""}</div>
+              </div>
+            </td>
+            <td>${renderTagsCell(q.tags, true)}</td>
+            <td class="col-answer"><span class="answer-red">${formatRubyHtml(q.answer)}</span></td>
+          </tr>
+          ${buildExplanationRowHtml(q, totalCols)}
+        `;
+      }).join("");
+
+      const tbody = $("stock-table-body");
+      bindQuestionTriggers(tbody);
+      tbody.querySelectorAll("[data-filter-tag]").forEach((chip) => chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectedListTag = selectedListTag === chip.dataset.filterTag ? "" : chip.dataset.filterTag;
+        $("list-tag-filter").value = selectedListTag;
+        renderStockTable();
+        showToast(selectedListTag ? `タグ「${chip.dataset.filterTag}」で絞り込みました` : "タグ絞り込みを解除しました");
+      }));
+      bindCommentHandlers(tbody);
+      updateAnswerColumnVisibility();
+    }
+
+    function renderBoard() {
+      updateBoardCountBadges();
+      const q = String(boardSearchQuery || "").trim().toLowerCase();
+      const savedAuthor = readStorage(KEYS.author, "");
+      const filteredPosts = boardPosts.filter((post) => {
+        if (!q) return true;
+        return [post.title, post.body, post.author, ...(boardCommentsByPostId[post.id] || []).map((c) => `${c.author} ${c.body}`)].join(" ").toLowerCase().includes(q);
+      });
+      const listEl = $("board-post-list");
+      if (!filteredPosts.length) {
+        listEl.innerHTML = `<div class="board-post-card" style="text-align:center; color:var(--muted);">${boardPosts.length === 0 ? "まだ掲示板に投稿はありません。上のフォームから最初の投稿を作成してみましょう！" : "検索条件に一致する投稿はありません。"}</div>`;
+        return;
+      }
+      listEl.innerHTML = filteredPosts.map((post) => {
+        const comments = boardCommentsByPostId[post.id] || [];
+        return `
+          <article class="board-post-card">
+            <div class="board-post-header">
+              <div><div class="board-post-title">${escapePlain(post.title)}</div><div class="board-post-meta"><span>投稿者：<strong>${escapePlain(post.author)}</strong></span><span>${escapePlain(post.createdAt || "")}</span></div></div>
+              <button type="button" class="btn-danger-sm" data-del-board-post="${escapePlain(post.id)}">削除</button>
+            </div>
+            <div class="board-post-body">${escapePlain(post.body)}</div>
+            <div class="comment-section" style="margin-top:0; padding-top:12px;">
+              <div class="comment-section-title"><span>この投稿へのコメント（${comments.length}件）</span><span class="comment-shared-tag">全員共有</span></div>
+              ${buildCommentListHtml(comments, "data-del-board-comment")}
+              <form class="comment-form" data-board-comment-form="${escapePlain(post.id)}">
+                <input type="text" class="author-input" placeholder="投稿者名（匿名可）" maxlength="30" value="${escapePlain(savedAuthor)}" />
+                <input type="text" class="comment-input" placeholder="コメントを入力..." maxlength="300" required />
+                <button type="submit" class="btn btn-primary btn-sm">コメント投稿</button>
+              </form>
+            </div>
+          </article>`;
+      }).join("");
+
+      listEl.querySelectorAll("[data-del-board-post]").forEach((btn) => btn.addEventListener("click", async () => {
+        if (!confirm("この投稿を削除しますか？")) return;
+        btn.disabled = true;
+        try { await sbRequest(`${BOARD_POSTS_ENDPOINT}?id=eq.${encodeURIComponent(btn.dataset.delBoardPost)}`, { method: "DELETE" }); await fetchBoardFromSupabase(); showToast("投稿を削除しました"); } catch (e) { showToast(e.message); btn.disabled = false; }
+      }));
+      listEl.querySelectorAll("[data-del-board-comment]").forEach((btn) => btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try { await sbRequest(`${BOARD_COMMENTS_ENDPOINT}?id=eq.${encodeURIComponent(btn.dataset.delBoardComment)}`, { method: "DELETE" }); await fetchBoardFromSupabase(); showToast("コメントを削除しました"); } catch (e) { showToast(e.message); btn.disabled = false; }
+      }));
+      listEl.querySelectorAll("[data-board-comment-form]").forEach((form) => form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const authorEl = form.querySelector(".author-input"), input = form.querySelector(".comment-input"), submitBtn = form.querySelector('button[type="submit"]');
+        const text = input?.value.trim();
+        if (!text) return;
+        if (authorEl?.value.trim()) writeStorage(KEYS.author, authorEl.value.trim());
+        [authorEl, input, submitBtn].forEach((el) => { if (el) el.disabled = true; });
+        try {
+          await sbRequest(BOARD_COMMENTS_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ post_id: form.dataset.boardCommentForm, author: normalizeAuthor(authorEl?.value), body: text }) });
+          await fetchBoardFromSupabase(); showToast("コメントを投稿しました");
+        } catch (err) { showToast(err.message); [authorEl, input, submitBtn].forEach((el) => { if (el) el.disabled = false; }); }
+      }));
+    }
+
+    async function switchMode(mode) {
+      currentMainMode = mode;
+      $("mode-list").classList.toggle("active", mode === "list");
+      $("mode-add").classList.toggle("active", mode === "add");
+      $("mode-board").classList.toggle("active", mode === "board");
+      $("view-list").style.display = mode === "list" ? "block" : "none";
+      $("view-add").style.display = mode === "add" ? "block" : "none";
+      $("view-board").style.display = mode === "board" ? "block" : "none";
+      setMenuOpen(false);
+      if (!$("board-author-input").value) $("board-author-input").value = readStorage(KEYS.author, "");
+      if (mode === "list") await fetchQuestionsFromSupabase({ reshuffle: false, silent: true });
+      else if (mode === "add") { await fetchSharedSettings(); updateAutoApproveUI(); renderSuggestChips($("add-suggest-tags"), $("q-tags")); $("q-text").focus(); }
+      else { await fetchBoardFromSupabase(); renderBoard(); }
+    }
+
+    let holdDeleteTimerId = null, holdDeleteRafId = null, holdDeleteStartTime = 0;
+    function syncHoldDeleteButtonState() {
+      const matched = $("delete-all-confirm-input").value.trim() === DELETE_CONFIRM_WORD;
+      $("btn-hold-clear-all").disabled = !(matched && questions.length > 0);
+      $("hold-btn-label").textContent = !questions.length ? "削除対象の問題がありません" : !matched ? `「${DELETE_CONFIRM_WORD}」入力後に2.5秒長押し` : "2.5秒間 押し続けて全削除";
+    }
+    function cancelHoldDelete() {
+      if (holdDeleteTimerId !== null) { clearTimeout(holdDeleteTimerId); holdDeleteTimerId = null; }
+      if (holdDeleteRafId !== null) { cancelAnimationFrame(holdDeleteRafId); holdDeleteRafId = null; }
+      holdDeleteStartTime = 0;
+      $("hold-progress-fill").style.width = "0%";
+      syncHoldDeleteButtonState();
+    }
+    function resetDeleteGuard() {
+      cancelHoldDelete();
+      $("danger-guard-panel").classList.remove("open");
+      $("btn-toggle-delete-guard").textContent = "全削除操作を開く";
+      $("delete-all-confirm-input").value = "";
+      syncHoldDeleteButtonState();
+    }
+    function startHoldDelete(e) {
+      e.preventDefault();
+      if (!isMasterAuthenticated || $("btn-hold-clear-all").disabled || holdDeleteTimerId !== null) return;
+      holdDeleteStartTime = performance.now();
+      const tick = (now) => {
+        const elapsed = now - holdDeleteStartTime;
+        $("hold-progress-fill").style.width = `${Math.min(100, (elapsed / HOLD_DELETE_DURATION_MS) * 100)}%`;
+        $("hold-btn-label").textContent = `全削除まであと ${Math.max(0.1, (HOLD_DELETE_DURATION_MS - elapsed) / 1000).toFixed(1)} 秒...`;
+        if (elapsed < HOLD_DELETE_DURATION_MS) holdDeleteRafId = requestAnimationFrame(tick);
+      };
+      holdDeleteRafId = requestAnimationFrame(tick);
+      holdDeleteTimerId = setTimeout(async () => {
+        holdDeleteTimerId = null;
+        if (holdDeleteRafId !== null) { cancelAnimationFrame(holdDeleteRafId); holdDeleteRafId = null; }
+        $("hold-progress-fill").style.width = "100%";
+        $("hold-btn-label").textContent = "削除処理中...";
+        $("btn-hold-clear-all").disabled = true;
+        try {
+          await deleteAllQuestionsInSupabase();
+          openExplanations = {}; selectedListTag = ""; listSearchQuery = ""; listDiffMin = 1; listDiffMax = 5;
+          $("list-search-input").value = ""; $("list-diff-min").value = "1"; $("list-diff-max").value = "5";
+          await fetchQuestionsFromSupabase({ reshuffle: true, silent: true });
+          resetDeleteGuard();
+          showToast("登録済みの問題をすべて削除しました");
+        } catch (err) { showToast(err.message); cancelHoldDelete(); }
+      }, HOLD_DELETE_DURATION_MS);
+    }
+
+    function openEditModal(id) {
+      if (!isMasterAuthenticated) return;
+      const target = questions.find((q) => q.id === id);
+      if (!target) return;
+      $("edit-q-id").value = target.id;
+      $("edit-q-text").value = target.question;
+      $("edit-q-answer").value = target.answer;
+      $("edit-q-difficulty").value = String(normalizeDifficulty(target.difficulty));
+      $("edit-q-approved").value = String(target.approved);
+      $("edit-q-tags").value = (target.tags || []).join(", ");
+      $("edit-q-explain").value = target.explanation || "";
+      renderSuggestChips($("edit-suggest-tags"), $("edit-q-tags"));
+      $("edit-modal").classList.add("open");
+      $("edit-q-text").focus();
+    }
+    const closeEditModal = () => { $("edit-modal").classList.remove("open"); $("edit-question-form").reset(); };
+    const closeImportModal = () => { $("import-modal").classList.remove("open"); pendingImportedQuestions = null; };
+    const closePasswordModal = () => { $("password-modal").classList.remove("open"); $("modal-error").style.display = "none"; };
+
+    function syncRenameTagOptions() {
+      const tags = getAllTags(questions), cur = $("rename-old-tag-select").value;
+      $("rename-old-tag-select").innerHTML = `<option value="">タグを選択してください</option>` + tags.map((t) => `<option value="${escapePlain(t)}" ${t === cur ? "selected" : ""}>${escapePlain(t)}</option>`).join("");
+    }
+
+    function exportQuestionsToJson() {
+      setMenuOpen(false);
+      const blob = new Blob([JSON.stringify({ app: "quiz_okiba_supabase", exportedAt: new Date().toISOString(), autoApprove, syncIntervalSec, questions }, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob), now = new Date();
+      const filename = `quiz_okiba_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}.json`;
+      const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`${filename} をダウンロードしました`);
+    }
+
+    const triggerJsonFileSelect = () => { setMenuOpen(false); $("json-file-input").value = ""; $("json-file-input").click(); };
+
+    async function registerQuestionFromForm({ returnToList }) {
+      const question = $("q-text").value.trim(), answer = $("q-answer").value.trim();
+      if (!question || !answer) { showToast("問題文と解答を入力してください"); return; }
+      $("btn-submit-add").disabled = $("btn-add-stay").disabled = true;
+      try {
+        await fetchSharedSettings();
+        await insertQuestionToSupabase({ question, answer, difficulty: normalizeDifficulty($("q-difficulty").value), tags: parseTags($("q-tags").value), explanation: $("q-explain").value.trim(), approved: autoApprove });
+        await fetchQuestionsFromSupabase({ reshuffle: false, silent: true });
+        $("quiz-form").reset(); $("q-difficulty").value = "3";
+        renderSuggestChips($("add-suggest-tags"), $("q-tags"));
+        showToast(autoApprove ? "「常に承認」がオンのため、承認済みとしてSupabaseに追加しました。" : "未承認としてSupabaseに追加しました。管理者設定で承認してください。");
+        returnToList ? switchMode("list") : $("q-text").focus();
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-submit-add").disabled = $("btn-add-stay").disabled = false; }
+    }
+
+    function bindDiffRange(minEl, maxEl, onChange) {
+      minEl.addEventListener("change", () => {
+        let lo = normalizeDifficulty(minEl.value), hi = normalizeDifficulty(maxEl.value);
+        if (lo > hi) { hi = lo; maxEl.value = String(hi); }
+        onChange(lo, hi);
+      });
+      maxEl.addEventListener("change", () => {
+        let lo = normalizeDifficulty(minEl.value), hi = normalizeDifficulty(maxEl.value);
+        if (hi < lo) { lo = hi; minEl.value = String(lo); }
+        onChange(lo, hi);
+      });
+    }
+
+    $("btn-hamburger").addEventListener("click", (e) => { e.stopPropagation(); setMenuOpen(!isMenuOpen); });
+    document.addEventListener("click", (e) => { if (isMenuOpen && !$("menu-wrapper").contains(e.target)) setMenuOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { if (isMenuOpen) setMenuOpen(false); if ($("import-modal").classList.contains("open")) closeImportModal(); if ($("edit-modal").classList.contains("open")) closeEditModal(); }
+    });
+
+    $("mode-list").addEventListener("click", () => switchMode("list"));
+    $("mode-add").addEventListener("click", () => switchMode("add"));
+    $("mode-board").addEventListener("click", () => switchMode("board"));
+    $("btn-go-list").addEventListener("click", () => switchMode("list"));
+    $("btn-board-go-list").addEventListener("click", () => switchMode("list"));
+
+    $("btn-toggle-answer").addEventListener("click", () => { showAnswer = !showAnswer; renderStockTable(); if (isMasterAuthenticated) renderMasterTable(); updateAnswerColumnVisibility(); setMenuOpen(false); showToast(showAnswer ? "解答表記をオンにしました" : "解答表記をオフにしました"); });
+    $("btn-toggle-furigana").addEventListener("click", () => { furiganaEnabled = !furiganaEnabled; writeStorage(KEYS.furigana, furiganaEnabled); updateFuriganaUI(); setMenuOpen(false); showToast(furiganaEnabled ? "ふりがな表記をオンにしました" : "ふりがな表記をオフにしました"); });
+
+    $("btn-auto-ruby-add").addEventListener("click", () => { $("q-text").value = applyFuriganaAssist($("q-text").value); $("q-answer").value = applyFuriganaAssist($("q-answer").value); $("q-explain").value = applyFuriganaAssist($("q-explain").value); showToast("ふりがなを整形・自動付与しました"); });
+    $("btn-auto-ruby-edit").addEventListener("click", () => { $("edit-q-text").value = applyFuriganaAssist($("edit-q-text").value); $("edit-q-answer").value = applyFuriganaAssist($("edit-q-answer").value); $("edit-q-explain").value = applyFuriganaAssist($("edit-q-explain").value); showToast("ふりがなを整形・自動付与しました"); });
+    $("q-tags").addEventListener("input", () => renderSuggestChips($("add-suggest-tags"), $("q-tags")));
+    $("edit-q-tags").addEventListener("input", () => renderSuggestChips($("edit-suggest-tags"), $("edit-q-tags")));
+
+    ["menu-export-json", "master-export-json"].forEach((id) => $(id).addEventListener("click", exportQuestionsToJson));
+    ["menu-import-json", "master-import-json"].forEach((id) => $(id).addEventListener("click", triggerJsonFileSelect));
+
+    $("json-file-input").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const raw = Array.isArray(parsed) ? parsed : Array.isArray(parsed.questions) ? parsed.questions : null;
+          if (!raw) { showToast("クイズデータの配列が見つかりませんでした"); return; }
+          const valid = raw.map(sanitizeImportedItem).filter(Boolean);
+          if (!valid.length) { showToast("有効な問題データが含まれていません"); return; }
+          pendingImportedQuestions = valid;
+          $("import-file-name").textContent = `ファイル「${file.name}」から ${valid.length} 問をSupabaseに読み込みます。`;
+          $("import-modal").classList.add("open");
+        } catch { showToast("JSONファイルの読み込みに失敗しました（形式を確認してください）"); }
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    $("btn-cancel-import").addEventListener("click", closeImportModal);
+    $("import-modal").addEventListener("click", (e) => { if (e.target === $("import-modal")) closeImportModal(); });
+    $("btn-confirm-import").addEventListener("click", async () => {
+      if (!pendingImportedQuestions) return;
+      const mode = $("import-modal").querySelector('input[name="importMode"]:checked')?.value || "append";
+      const items = pendingImportedQuestions;
+      $("btn-confirm-import").disabled = true;
+      try {
+        if (mode === "replace") await deleteAllQuestionsInSupabase();
+        await sbRequest(TABLE_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(items) });
+        openExplanations = {};
+        await fetchQuestionsFromSupabase({ reshuffle: true, silent: true });
+        closeImportModal();
+        showToast(mode === "replace" ? `${items.length} 問で上書きしました` : `${items.length} 問を追加しました`);
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-confirm-import").disabled = false; }
+    });
+
+    $("btn-open-master").addEventListener("click", async () => {
+      setMenuOpen(false);
+      await fetchSharedSettings();
+      if (isMasterAuthenticated) {
+        const vis = $("master-panel").style.display !== "none";
+        $("master-panel").style.display = vis ? "none" : "block";
+        $("btn-open-master").classList.toggle("active", !vis);
+        if (!vis) { applyAutoSyncInterval(); updateAutoApproveUI(); syncRenameTagOptions(); renderMasterTable(); }
+        return;
+      }
+      $("master-pw-input").value = ""; $("modal-error").style.display = "none"; $("password-modal").classList.add("open"); $("master-pw-input").focus();
+    });
+
+    $("btn-cancel-pw").addEventListener("click", closePasswordModal);
+    $("password-modal").addEventListener("click", (e) => { if (e.target === $("password-modal")) closePasswordModal(); });
+    $("password-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("btn-submit-pw").disabled = true;
+      try {
+        await fetchSharedSettings();
+        if (verifyMasterPassword($("master-pw-input").value, sharedMasterPassword)) {
+          isMasterAuthenticated = true; closePasswordModal();
+          $("master-panel").style.display = "block"; $("btn-open-master").classList.add("active"); $("master-state-label").textContent = "🔓";
+          applyAutoSyncInterval(); updateAutoApproveUI(); syncRenameTagOptions(); renderMasterTable();
+          showToast("管理者設定を開きました");
+        } else { $("modal-error").style.display = "block"; $("master-pw-input").select(); }
+      } catch (err) { showToast(`認証エラー: ${err.message}`); }
+      finally { $("btn-submit-pw").disabled = false; }
+    });
+
+    $("btn-lock-master").addEventListener("click", () => {
+      isMasterAuthenticated = false; $("master-panel").style.display = "none"; $("btn-open-master").classList.remove("active");
+      $("master-state-label").textContent = "🔒"; $("change-pw-form").reset(); resetDeleteGuard(); closeEditModal();
+      showToast("管理者設定をロックしました");
+    });
+
+    $("auto-sync-interval").addEventListener("change", async (e) => {
+      if (!isMasterAuthenticated) return;
+      const nextSec = Math.max(0, Math.round(Number(e.target.value) || 0));
+      e.target.disabled = true;
+      try {
+        await upsertDefaultSettings({ sync_interval_sec: nextSec });
+        syncIntervalSec = nextSec; writeStorage(KEYS.syncInterval, nextSec); applyAutoSyncInterval();
+        showToast(nextSec > 0 ? `全員共有の自動更新を ${formatSyncIntervalText(nextSec)} に設定しました` : "全員共有の自動更新をオフにしました");
+      } catch (err) { showToast(err.message); }
+      finally { e.target.disabled = false; }
+    });
+
+    $("btn-sync-now").addEventListener("click", () => { if (isMasterAuthenticated) fetchQuestionsFromSupabase({ reshuffle: false, silent: false }); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); });
+
+    $("btn-toggle-delete-guard").addEventListener("click", () => {
+      if (!isMasterAuthenticated) return;
+      const open = !$("danger-guard-panel").classList.contains("open");
+      if (open) { $("danger-guard-panel").classList.add("open"); $("btn-toggle-delete-guard").textContent = "キャンセル（閉じる）"; syncHoldDeleteButtonState(); $("delete-all-confirm-input").focus(); }
+      else resetDeleteGuard();
+    });
+    $("delete-all-confirm-input").addEventListener("input", cancelHoldDelete);
+    $("btn-hold-clear-all").addEventListener("mousedown", startHoldDelete);
+    $("btn-hold-clear-all").addEventListener("touchstart", startHoldDelete, { passive: false });
+    ["mouseup", "mouseleave", "touchend", "touchcancel"].forEach((ev) => $("btn-hold-clear-all").addEventListener(ev, () => {
+      if (holdDeleteTimerId !== null) { cancelHoldDelete(); showToast("長押しが途中で解除されました（2.5秒押し続けてください）"); }
+    }));
+
+    $("rename-old-tag-select").addEventListener("change", () => { if ($("rename-old-tag-select").value) $("rename-old-tag-input").value = $("rename-old-tag-select").value; });
+    $("rename-tag-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isMasterAuthenticated) return;
+      const oldTag = ($("rename-old-tag-input").value || $("rename-old-tag-select").value || "").trim();
+      const newTag = $("rename-new-tag-input").value.trim();
+      if (!oldTag) { showToast("変更する元のタグを指定してください"); return; }
+      if (!newTag || oldTag === newTag) { showToast(oldTag === newTag ? "変更前と変更後のタグ名が同じです" : "新しいタグ名を入力してください"); return; }
+      const targets = questions.filter((q) => q.tags?.includes(oldTag));
+      if (!targets.length) { showToast(`タグ「${oldTag}」が付いている問題はありません`); return; }
+      $("btn-rename-tag").disabled = true;
+      try {
+        for (const item of targets) await updateQuestionInSupabase(item.id, { tags: [...new Set(item.tags.map((t) => (t === oldTag ? newTag : t)).map((t) => t.trim()).filter(Boolean))] });
+        if (selectedListTag === oldTag) selectedListTag = newTag;
+        if (masterTagFilter === oldTag) masterTagFilter = newTag;
+        $("rename-old-tag-input").value = $("rename-new-tag-input").value = "";
+        await fetchQuestionsFromSupabase({ reshuffle: false, silent: true });
+        showToast(`タグ「${oldTag}」を「${newTag}」に変更しました（${targets.length}問更新）`);
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-rename-tag").disabled = false; }
+    });
+
+    $("btn-delete-tag").addEventListener("click", async () => {
+      if (!isMasterAuthenticated) return;
+      const targetTag = ($("rename-old-tag-input").value || $("rename-old-tag-select").value || "").trim();
+      if (!targetTag) { showToast("削除するタグを選択または入力してください"); return; }
+      const targets = questions.filter((q) => q.tags?.includes(targetTag));
+      if (!targets.length) { showToast(`タグ「${targetTag}」が付いている問題はありません`); return; }
+      if (!confirm(`タグ「${targetTag}」を ${targets.length} 問から削除しますか？`)) return;
+      $("btn-delete-tag").disabled = true;
+      try {
+        for (const item of targets) {
+          await updateQuestionInSupabase(item.id, { tags: item.tags.filter((t) => t !== targetTag) });
+        }
+        if (selectedListTag === targetTag) selectedListTag = "";
+        if (masterTagFilter === targetTag) masterTagFilter = "";
+        if ($("rename-old-tag-select").value === targetTag) $("rename-old-tag-select").value = "";
+        if ($("rename-old-tag-input").value.trim() === targetTag) $("rename-old-tag-input").value = "";
+        await fetchQuestionsFromSupabase({ reshuffle: false, silent: true });
+        showToast(`タグ「${targetTag}」を削除しました（${targets.length}問更新）`);
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-delete-tag").disabled = false; }
+    });
+
+    $("btn-toggle-auto-approve").addEventListener("click", async () => {
+      if (!isMasterAuthenticated) return;
+      const nextFlag = !autoApprove;
+      $("btn-toggle-auto-approve").disabled = true;
+      try {
+        await upsertDefaultSettings({ auto_approve: nextFlag });
+        autoApprove = nextFlag; writeStorage(KEYS.autoApprove, nextFlag); updateAutoApproveUI();
+        if (autoApprove) { for (const item of questions.filter((q) => !q.approved)) await updateQuestionInSupabase(item.id, { approved: true }); await fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); }
+        showToast(autoApprove ? "「常に承認：オン」を全員に共有しました" : "「常に承認：オフ」を全員に共有しました");
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-toggle-auto-approve").disabled = false; }
+    });
+
+    $("change-pw-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isMasterAuthenticated) return;
+      await fetchSharedSettings();
+      if (!verifyMasterPassword($("current-pw-input").value, sharedMasterPassword)) { showToast("現在のパスワードが正しくありません"); $("current-pw-input").focus(); return; }
+      if ($("new-pw-input").value.length < 4) { showToast("新しいパスワードは4文字以上で入力してください"); $("new-pw-input").focus(); return; }
+      if ($("new-pw-input").value !== $("confirm-pw-input").value) { showToast("新しいパスワードと確認用が一致しません"); $("confirm-pw-input").focus(); return; }
+      $("btn-save-pw").disabled = true;
+      try {
+        const nextPw = $("new-pw-input").value;
+        await upsertDefaultSettings({ master_password: nextPw });
+        sharedMasterPassword = nextPw; $("change-pw-form").reset();
+        showToast("全員共通のパスワードを保存しました");
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-save-pw").disabled = false; }
+    });
+
+    $("btn-reset-default-pw").addEventListener("click", async () => {
+      if (!isMasterAuthenticated || !confirm("全員共通の管理者パスワードを初期パスワードに戻しますか？")) return;
+      $("btn-reset-default-pw").disabled = true;
+      try {
+        await upsertDefaultSettings({ master_password: DEFAULT_MASTER_PASSWORD });
+        sharedMasterPassword = DEFAULT_MASTER_PASSWORD; $("change-pw-form").reset();
+        showToast("初期パスワードを全員に共有しました");
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-reset-default-pw").disabled = false; }
+    });
+
+    $("btn-cancel-edit").addEventListener("click", closeEditModal);
+    $("edit-modal").addEventListener("click", (e) => { if (e.target === $("edit-modal")) closeEditModal(); });
+    $("edit-question-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isMasterAuthenticated) return;
+      const question = $("edit-q-text").value.trim(), answer = $("edit-q-answer").value.trim();
+      if (!question || !answer) { showToast("問題文と解答を入力してください"); return; }
+      try {
+        await updateQuestionInSupabase($("edit-q-id").value, { question, answer, difficulty: normalizeDifficulty($("edit-q-difficulty").value), approved: $("edit-q-approved").value === "true", tags: parseTags($("edit-q-tags").value), explanation: $("edit-q-explain").value.trim() });
+        closeEditModal(); await fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); showToast("問題を更新しました");
+      } catch (err) { showToast(err.message); }
+    });
+
+    $("btn-approve-all").addEventListener("click", async () => {
+      if (!isMasterAuthenticated) return;
+      const pending = questions.filter((q) => !q.approved);
+      if (!pending.length) { showToast("未承認の問題はありません"); return; }
+      try { for (const item of pending) await updateQuestionInSupabase(item.id, { approved: true }); await fetchQuestionsFromSupabase({ reshuffle: false, silent: true }); showToast("すべての問題を承認しました"); } catch (err) { showToast(err.message); }
+    });
+
+    $("quiz-form").addEventListener("submit", (e) => { e.preventDefault(); registerQuestionFromForm({ returnToList: true }); });
+    $("btn-add-stay").addEventListener("click", () => registerQuestionFromForm({ returnToList: false }));
+    $("btn-sample").addEventListener("click", async () => {
+      try { await sbRequest(TABLE_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(SAMPLE_QUESTIONS) }); await fetchQuestionsFromSupabase({ reshuffle: true, silent: true }); showToast("サンプル問題をSupabaseに追加しました"); switchMode("list"); } catch (err) { showToast(err.message); }
+    });
+
+    $("board-post-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const authorRaw = $("board-author-input").value.trim(), title = $("board-title-input").value.trim(), body = $("board-body-input").value.trim();
+      if (!title || !body) { showToast("タイトルと本文を入力してください"); return; }
+      if (authorRaw) writeStorage(KEYS.author, authorRaw);
+      $("btn-submit-board-post").disabled = true;
+      try {
+        await sbRequest(BOARD_POSTS_ENDPOINT, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ author: normalizeAuthor(authorRaw), title, body }) });
+        $("board-title-input").value = $("board-body-input").value = "";
+        await fetchBoardFromSupabase(); showToast("掲示板に投稿しました");
+      } catch (err) { showToast(err.message); }
+      finally { $("btn-submit-board-post").disabled = false; }
+    });
+
+    $("btn-refresh-board").addEventListener("click", async () => { await fetchBoardFromSupabase(); showToast("掲示板を最新状態に更新しました"); });
+    $("board-search-input").addEventListener("input", (e) => { boardSearchQuery = e.target.value; renderBoard(); });
+    $("btn-clear-board-search").addEventListener("click", () => { boardSearchQuery = $("board-search-input").value = ""; renderBoard(); });
+
+    $("list-search-input").addEventListener("input", (e) => { listSearchQuery = e.target.value; renderStockTable(); });
+    $("btn-clear-list-search").addEventListener("click", () => { listSearchQuery = $("list-search-input").value = ""; renderStockTable(); });
+    $("list-tag-filter").addEventListener("change", (e) => { selectedListTag = e.target.value; renderStockTable(); });
+    $("list-display-limit").addEventListener("change", (e) => {
+      listDisplayLimit = Number(e.target.value) === 100 ? 100 : 50;
+      writeStorage(KEYS.listLimit, listDisplayLimit);
+      renderStockTable();
+      showToast(`一覧の表示数を ${listDisplayLimit} 問に変更しました`);
+    });
+    bindDiffRange($("list-diff-min"), $("list-diff-max"), (lo, hi) => { listDiffMin = lo; listDiffMax = hi; renderStockTable(); });
+
+    $("master-search-input").addEventListener("input", (e) => { masterSearchQuery = e.target.value; masterCurrentPage = 1; renderMasterTable(); });
+    $("btn-clear-master-search").addEventListener("click", () => { masterSearchQuery = $("master-search-input").value = ""; masterCurrentPage = 1; renderMasterTable(); });
+    $("master-status-filter").addEventListener("change", (e) => { masterStatusFilter = e.target.value; masterCurrentPage = 1; renderMasterTable(); });
+    $("master-tag-filter").addEventListener("change", (e) => { masterTagFilter = e.target.value; masterCurrentPage = 1; renderMasterTable(); });
+    $("master-page-size").addEventListener("change", (e) => {
+      masterPageSize = ["30", "50", "100", "all"].includes(e.target.value) ? e.target.value : "30";
+      writeStorage(KEYS.masterPageSize, masterPageSize);
+      masterCurrentPage = 1;
+      renderMasterTable();
+    });
+    $("btn-master-prev-page").addEventListener("click", () => {
+      if (masterCurrentPage > 1) { masterCurrentPage -= 1; renderMasterTable(); }
+    });
+    $("btn-master-next-page").addEventListener("click", () => {
+      masterCurrentPage += 1;
+      renderMasterTable();
+    });
+    bindDiffRange($("master-diff-min"), $("master-diff-max"), (lo, hi) => { masterDiffMin = lo; masterDiffMax = hi; masterCurrentPage = 1; renderMasterTable(); });
+    $("btn-reset-master-filter").addEventListener("click", () => {
+      masterSearchQuery = masterTagFilter = ""; masterStatusFilter = "all"; masterDiffMin = 1; masterDiffMax = 5; masterCurrentPage = 1;
+      $("master-search-input").value = ""; $("master-status-filter").value = "all"; $("master-tag-filter").value = ""; $("master-diff-min").value = "1"; $("master-diff-max").value = "5";
+      renderMasterTable(); showToast("管理者設定の絞り込みをリセットしました");
+    });
+
+    populateDifficultySelects();
+    $("board-author-input").value = readStorage(KEYS.author, "");
+    updateFuriganaUI();
+    updateAutoApproveUI();
+    renderStockTable();
+    applyAutoSyncInterval();
+    fetchQuestionsFromSupabase({ reshuffle: true, silent: true });
+  </script>
+</body>
+</html>
